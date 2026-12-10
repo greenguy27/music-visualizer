@@ -81,6 +81,32 @@
   .adv-toggle:hover{color:var(--text)}
   .adv-body{display:none;padding-top:2px}
   .adv-body.open{display:block}
+  /* ---- v2 additions ---- */
+  .mini{flex:1;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 8px;cursor:pointer;font:inherit;font-size:12px}
+  .mini:hover{border-color:var(--accent)}
+  .mini:disabled{opacity:.45;cursor:not-allowed}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+  .chip{display:inline-flex;align-items:stretch;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:12px}
+  .chip.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .chip button{background:none;border:0;color:var(--text);padding:6px 10px;cursor:pointer;font:inherit}
+  .chip button:hover{background:rgba(124,92,255,.28)}
+  .chip .plus{border-left:1px solid var(--line);color:var(--accent2);padding:6px 9px}
+  .fxline{display:flex;align-items:center;gap:8px;margin:7px 0}
+  .fxline .chk{width:112px;flex:none;display:flex;align-items:center;gap:7px;color:#c9cbd8;font-size:13px;cursor:pointer}
+  .fxline input[type=range]{flex:1;min-width:0}
+  .fxline .val{width:40px;text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;flex:none}
+  .sec .hint2{color:var(--muted);font-size:12px}
+  .sec h2 small{text-transform:none;letter-spacing:0;font-weight:400}
+  .sec hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+  .btn.sm{padding:9px;font-size:13px}
+  .strip{position:relative;height:34px;margin-bottom:3px;display:none;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:pointer}
+  .strip canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+  .strip .sclip{position:absolute;top:0;bottom:0;background:rgba(124,92,255,.22);border-left:1px solid var(--accent);border-right:1px solid var(--accent);pointer-events:none}
+  .strip .marks{position:absolute;inset:0}
+  .strip .mark{position:absolute;top:0;bottom:0;width:0;border-left:2px solid #ffd166;cursor:pointer;z-index:2}
+  .strip .mark span{position:absolute;top:1px;left:2px;background:#ffd166;color:#111;font-size:10px;font-weight:700;border-radius:3px;padding:0 4px;line-height:14px}
+  .strip .bmark{position:absolute;bottom:0;height:12px;width:0;border-left:2px dashed var(--accent2);z-index:1;pointer-events:none}
+  .strip .bmark span{position:absolute;bottom:0;left:2px;background:var(--accent2);color:#04202a;font-size:9px;font-weight:700;border-radius:3px;padding:0 3px;line-height:12px}
   @media (max-width:900px){ .app{grid-template-columns:1fr;height:auto} aside{border-left:0;border-top:1px solid var(--line)} .canvaswrap{height:70vh;flex:none} }
 </style>
 </head>
@@ -98,6 +124,9 @@
       <button id="playBtn" title="Play / Pause (space)" disabled>▶</button>
       <span class="time" id="timeTxt">0:00 / 0:00</span>
       <div class="tlwrap">
+        <div class="strip" id="strip" title="Best-part markers. Click a gold marker to set the clip start, or click the strip to seek.">
+          <canvas id="stripCv" height="34"></canvas><div class="sclip" id="stripClip"></div><div class="marks" id="stripMarks"></div>
+        </div>
         <div class="timeline" id="timeline" title="Drag the highlighted region or its handles to set the clip. Click to seek.">
           <div class="tl-track" id="tlTrack">
             <div class="tl-clip" id="tlClip">
@@ -115,6 +144,15 @@
   </div>
 
   <aside>
+    <div class="sec">
+      <h2>★ Style preset</h2>
+      <select id="presetSel"></select>
+      <p class="note" id="presetNote">One click loads an alias look: colors, font, visualizer style, background motion and glitch effects. You can still tweak anything afterwards.</p>
+      <div class="row" style="gap:6px"><input type="text" id="presetName" placeholder="Name your own preset…" maxlength="40" style="flex:1;min-width:0"><button class="mini" id="presetSave" style="flex:none">Save</button><button class="mini" id="presetDel" style="flex:none" disabled>Delete</button></div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="mini" id="resetBtn" title="Back to the original look. Your saved presets are kept.">↺ Reset to defaults</button></div>
+      <p class="note">Your last settings are remembered in this browser (audio, images and the logo file are never stored).</p>
+    </div>
+
     <div class="sec">
       <h2>1 · Media</h2>
       <label class="filebtn"><span class="ico">🖼️</span><span class="name" id="imgName">Choose background image…</span><span class="hint">jpg / png</span>
@@ -148,6 +186,9 @@
         <button class="mini" id="previewClip" disabled>▶ Preview clip</button>
         <button class="mini" id="jumpStart" disabled>Jump to start</button>
       </div>
+      <div class="row" style="margin-top:10px;gap:8px"><button class="mini" id="findBest" disabled>🔎 Find best part</button></div>
+      <p class="note" id="bestNote">Scans the loaded song (offline, in your browser) for the strongest sections — chorus or drop — and suggests the top 3 starts.</p>
+      <div class="chips" id="bestChips"></div>
       <p class="note" id="clipNote">Default clip is 30 seconds. Drag the highlighted region on the timeline to pick the hook or chorus. Export fades out over the last second.</p>
     </div>
 
@@ -185,6 +226,37 @@
     </div>
 
     <div class="sec">
+      <h2>Background motion</h2>
+      <div class="row"><label>Ken Burns</label><input type="checkbox" id="kbOn"><span class="hint2">slow zoom &amp; pan on the background image</span></div>
+      <div class="row"><label>Speed</label><input type="range" id="kbSpeed" min="0.2" max="4" step="0.1" value="1"><span class="val" id="kbSpeedV"></span></div>
+      <div class="row"><label>Intensity</label><input type="range" id="kbInt" min="0" max="100" value="40"><span class="val" id="kbIntV"></span></div>
+    </div>
+
+    <div class="sec">
+      <h2>Glitch effects <small>(hit on the bass)</small></h2>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxSplit"> RGB split</label><input type="range" id="fxSplitI" min="0" max="100" value="50"><span class="val" id="fxSplitIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxScan"> Scanlines</label><input type="range" id="fxScanI" min="0" max="100" value="40"><span class="val" id="fxScanIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxSlice"> Slice shift</label><input type="range" id="fxSliceI" min="0" max="100" value="50"><span class="val" id="fxSliceIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxFlick"> Flicker</label><input type="range" id="fxFlickI" min="0" max="100" value="40"><span class="val" id="fxFlickIV"></span></div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="mini" id="fxTest">⚡ Test a hit</button></div>
+      <p class="note">Effects kick in on bass hits and are drawn into the picture, so they appear in exports. The title, logo and text stay clean.</p>
+    </div>
+
+    <div class="sec">
+      <h2>Logo / watermark</h2>
+      <label class="filebtn"><span class="ico">🏷️</span><span class="name" id="logoName">Choose logo image…</span><span class="hint">png (transparent)</span>
+        <input type="file" id="logoFile" accept="image/png,image/webp,image/svg+xml,image/*"></label>
+      <div class="row"><label>Show logo</label><input type="checkbox" id="logoOn" checked><button class="mini" id="logoClear" style="flex:none;margin-left:auto">Remove logo</button></div>
+      <div class="row"><label>Position</label><select id="logoPos">
+        <option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br" selected>Bottom right</option><option value="c">Center</option></select></div>
+      <div class="row"><label>Size</label><input type="range" id="logoSize" min="5" max="60" value="18"><span class="val" id="logoSizeV"></span></div>
+      <div class="row"><label>Opacity</label><input type="range" id="logoOpacity" min="10" max="100" value="90"><span class="val" id="logoOpacityV"></span></div>
+      <div class="row"><label>Margin</label><input type="range" id="logoMargin" min="0" max="15" value="4"><span class="val" id="logoMarginV"></span></div>
+      <div class="row"><label>Blend</label><select id="logoBlend"><option value="normal" selected>Normal</option><option value="screen">Screen (hides a black background)</option></select></div>
+      <p class="note" id="logoNote">Drawn into the picture, so it is burned into exports.</p>
+    </div>
+
+    <div class="sec">
       <h2>5 · Text overlay <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></h2>
       <div class="row col"><input type="text" id="title" placeholder="Song title" maxlength="80"></div>
       <div class="row col"><input type="text" id="artist" placeholder="Artist" maxlength="80"></div>
@@ -198,6 +270,34 @@
       <div class="row"><label>Text position</label><input type="range" id="textY" min="0" max="100" value="14"><span class="val" id="textYV"></span></div>
       <div class="row"><label>Text color</label><input type="color" id="textColor" value="#ffffff"></div>
       <div class="row"><label>Progress bar</label><input type="checkbox" id="showProg"><span style="color:var(--muted);font-size:12px">thin line above the lower safe area</span></div>
+    </div>
+
+    <div class="sec">
+      <h2>Hook text &amp; end card</h2>
+      <div class="row"><label>Hook line</label><input type="checkbox" id="hookOn" checked><span class="hint2">big text at the start of the clip</span></div>
+      <div class="row col"><input type="text" id="hookText" placeholder="They erased my name…" maxlength="90"></div>
+      <div class="row"><label>Duration</label><input type="range" id="hookDur" min="0.5" max="6" step="0.1" value="2.5"><span class="val" id="hookDurV"></span></div>
+      <div class="row"><label>Position</label><input type="range" id="hookY" min="15" max="75" value="30"><span class="val" id="hookYV"></span></div>
+      <div class="row"><label>Size</label><input type="range" id="hookSize" min="40" max="200" value="96"><span class="val" id="hookSizeV"></span></div>
+      <div class="row"><label>Hook color</label><input type="color" id="hookColor" value="#ffffff"></div>
+      <hr>
+      <div class="row"><label>End card</label><input type="checkbox" id="ctaOn"><span class="hint2">tick to show in the last seconds</span></div>
+      <div class="row col"><input type="text" id="ctaText" value="Full song on Midnight Waveform" maxlength="90"></div>
+      <div class="row"><label>Duration</label><input type="range" id="ctaDur" min="0.5" max="6" step="0.1" value="2.5"><span class="val" id="ctaDurV"></span></div>
+      <div class="row"><label>Position</label><input type="range" id="ctaY" min="30" max="80" value="72"><span class="val" id="ctaYV"></span></div>
+      <div class="row"><label>Size</label><input type="range" id="ctaSize" min="24" max="120" value="54"><span class="val" id="ctaSizeV"></span></div>
+      <p class="note">Both are drawn into the video (and kept inside the safe zones). Preview clip or export to see the animation; while paused they show in their final spot.</p>
+    </div>
+
+    <div class="sec">
+      <h2>Batch export <small>(2–3 clips)</small></h2>
+      <p class="note" style="margin-top:0">Tick 2 or 3 start times (type them, use the clip start, or fill from the best-part picks). They export one after another, each as its own file named with the song and start time. Uses the clip length from section 2.</p>
+      <div class="row"><label style="width:70px"><input type="checkbox" id="batchOn1"> Clip 1</label><input type="number" id="batchStart1" min="0" step="0.1" placeholder="sec"><button class="mini" data-batchuse="1" style="flex:none">Use clip start</button></div>
+      <div class="row"><label style="width:70px"><input type="checkbox" id="batchOn2"> Clip 2</label><input type="number" id="batchStart2" min="0" step="0.1" placeholder="sec"><button class="mini" data-batchuse="2" style="flex:none">Use clip start</button></div>
+      <div class="row"><label style="width:70px"><input type="checkbox" id="batchOn3"> Clip 3</label><input type="number" id="batchStart3" min="0" step="0.1" placeholder="sec"><button class="mini" data-batchuse="3" style="flex:none">Use clip start</button></div>
+      <div class="row" style="gap:8px"><button class="mini" id="batchFill" disabled>Fill from best-part picks</button></div>
+      <button class="btn sm" id="batchBtn" disabled style="margin-top:8px">⬇ Export batch</button>
+      <p class="note" id="batchNote">Your browser may ask to allow multiple downloads — choose Allow. Every saved file also gets a link below the Export button.</p>
     </div>
 
     <div class="sec">
@@ -242,7 +342,7 @@ const S = {};
 const numIds = ['darken','blur','glow','size','width','posY','sens','smooth','bars','thick','fontSize','textY','fadeOut','fadeInLen'];
 const valFmt = {darken:v=>v+'%',blur:v=>v,glow:v=>v,size:v=>(+v).toFixed(2)+'×',width:v=>v+'%',posY:v=>v+'%',sens:v=>(+v).toFixed(2),
   smooth:v=>(+v).toFixed(2),bars:v=>v,thick:v=>v,fontSize:v=>v,textY:v=>v+'%',fadeOut:v=>(+v).toFixed(1)+'s',fadeInLen:v=>(+v).toFixed(1)+'s'};
-function readState(){
+function readStateBase(){
   numIds.forEach(id => { S[id] = parseFloat($(id).value); const o=$(id+'V'); if(o) o.textContent = valFmt[id]($(id).value); });
   S.style = $('style').value; S.color1=$('color1').value; S.color2=$('color2').value; S.useGrad=$('useGrad').checked;
   S.mirror=$('mirror').checked; S.pulse=$('pulse').checked; S.showProg=$('showProg').checked;
@@ -277,37 +377,37 @@ function drawCover(x, image, w, h, scale){
   x.drawImage(image, (w-dw)/2, (h-dh)/2, dw, dh);
 }
 function buildBackground(){
-  bgDirty = false;
-  bgCv.width = W; bgCv.height = H;
+  bgDirty = false; const q = bgQ(); bgQLast = q; const BW = Math.round(W*q), BH = Math.round(H*q);
+  bgCv.width = BW; bgCv.height = BH;
   const b = bgCv.getContext('2d');
   if(!img){
-    const g = b.createLinearGradient(0,0,W,H); g.addColorStop(0,'#0a0b14'); g.addColorStop(1,'#1d1236');
-    b.fillStyle=g; b.fillRect(0,0,W,H);
-    const r = b.createRadialGradient(W/2,H*0.45,0,W/2,H*0.45,Math.max(W,H)*0.55);
-    r.addColorStop(0,'rgba(124,92,255,0.18)'); r.addColorStop(1,'rgba(0,0,0,0)'); b.fillStyle=r; b.fillRect(0,0,W,H);
+    const g = b.createLinearGradient(0,0,BW,BH); g.addColorStop(0,'#0a0b14'); g.addColorStop(1,'#1d1236');
+    b.fillStyle=g; b.fillRect(0,0,BW,BH);
+    const r = b.createRadialGradient(BW/2,BH*0.45,0,BW/2,BH*0.45,Math.max(BW,BH)*0.55);
+    r.addColorStop(0,'rgba(124,92,255,0.18)'); r.addColorStop(1,'rgba(0,0,0,0)'); b.fillStyle=r; b.fillRect(0,0,BW,BH);
   } else if(S.blur <= 0){
-    drawCover(b, img, W, H, 1);
+    drawCover(b, img, BW, BH, 1);
   } else {
-    const px = S.blur*U;
+    const px = S.blur*U*q;
     if(filterOK === null) filterOK = testFilter();
     if(filterOK){
-      b.filter = 'blur(' + px.toFixed(1) + 'px)'; drawCover(b, img, W, H, 1.08); b.filter = 'none';
+      b.filter = 'blur(' + px.toFixed(1) + 'px)'; drawCover(b, img, BW, BH, 1.08); b.filter = 'none';
     } else {
       const steps = Math.max(1, Math.round(Math.log2(1 + px/2)));
-      let cur = document.createElement('canvas'); cur.width=W; cur.height=H;
-      drawCover(cur.getContext('2d'), img, W, H, 1.08);
+      let cur = document.createElement('canvas'); cur.width=BW; cur.height=BH;
+      drawCover(cur.getContext('2d'), img, BW, BH, 1.08);
       for(let i=0;i<steps;i++){
         const n = document.createElement('canvas'); n.width=Math.max(8,cur.width>>1); n.height=Math.max(8,cur.height>>1);
         const nx=n.getContext('2d'); nx.imageSmoothingQuality='high'; nx.drawImage(cur,0,0,n.width,n.height); cur=n;
       }
       for(let i=0;i<steps;i++){
-        const n = document.createElement('canvas'); n.width=Math.min(W,cur.width*2); n.height=Math.min(H,cur.height*2);
+        const n = document.createElement('canvas'); n.width=Math.min(BW,cur.width*2); n.height=Math.min(BH,cur.height*2);
         const nx=n.getContext('2d'); nx.imageSmoothingQuality='high'; nx.drawImage(cur,0,0,n.width,n.height); cur=n;
       }
       b.drawImage(cur,0,0,W,H);
     }
   }
-  if(S.darken > 0){ b.fillStyle = 'rgba(0,0,0,' + (S.darken/100) + ')'; b.fillRect(0,0,W,H); }
+  if(S.darken > 0){ b.fillStyle = 'rgba(0,0,0,' + (S.darken/100) + ')'; b.fillRect(0,0,BW,BH); }
 }
 
 function setSize(){
@@ -389,8 +489,8 @@ function updateClipUI(){
     : 'Clip ' + fmtTime(b.start) + '–' + fmtTime(b.end) + ' (' + Math.round(b.len) + 's). Drag the highlighted region to pick the hook or chorus. Export fades out over the last ' + ((+$('fadeOut').value)||1) + 's.';
   $('clipNote').textContent = note;
   $('clipMeta').textContent = (dur ? fmtTime(b.start)+'–'+fmtTime(b.end)+' of '+fmtTime(dur) : fmtTime(b.start)+'–'+fmtTime(b.end)) + ' · ' + Math.round(b.len*10)/10 + 's';
-  $('exportBtn').textContent = exporting ? '✕ Cancel export' : ('⬇ Export ' + Math.round(b.len) + 's clip');
-  if(!exporting && hasAudio){
+  $('exportBtn').textContent = batch.active ? '✕ Cancel batch' : exporting ? '✕ Cancel export' : ('⬇ Export ' + Math.round(b.len) + 's clip');
+  if(!exporting && !batch.active && hasAudio){
     $('progTxt').textContent = 'Ready. Export length: ' + fmtTime(b.len) + ' (real time).';
   }
   const noteEl = document.querySelector('.exportbox > .note');
@@ -832,6 +932,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0.001,(now-last)/1000)); last = now;
   readState();
+  if(bgQ() !== bgQLast) bgDirty = true;
   if(bgDirty) buildBackground();
   const d = fetchData(dt);
   if(d){
@@ -843,7 +944,7 @@ function frame(now){
 
   ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.clearRect(0,0,W,H);
   const sc = S.pulse ? 1 + bassS*0.045 : 1;
-  ctx.drawImage(bgCv, W*(1-sc)/2, H*(1-sc)/2, W*sc, H*sc);
+  drawBackground(sc, dt);
 
   if(d){
     switch(S.style){
@@ -855,7 +956,9 @@ function frame(now){
       case 'particles': drawParticles(d,dt); break;
     }
   }
+  applyGlitch(dt);
   drawText();
+  drawOverlays();
   if(S.showProg && hasAudio && audio.duration){
     const box = safeBox();
     const y = box.y2 - 10*U;
@@ -864,8 +967,10 @@ function frame(now){
     ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(box.x, y, box.w, 6*U);
     ctx.fillStyle = strokeStyleX(box.x, box.x+box.w); ctx.fillRect(box.x, y, box.w*p, 6*U);
   }
+  drawLogo();
   drawSafeZones();
 
+  syncStrip();
   if(hasAudio){
     const dur = audio.duration||0;
     const b = clipBounds();
@@ -875,7 +980,7 @@ function frame(now){
     if(exporting && b.len){
       const p = Math.min(1, Math.max(0,(audio.currentTime - b.start)/b.len));
       $('progBar').style.width = (p*100).toFixed(1)+'%';
-      $('progTxt').textContent = 'Recording… '+fmtTime(Math.max(0,audio.currentTime-b.start))+' / '+fmtTime(b.len)+'  ('+Math.round(p*100)+'%)  – keep this tab visible';
+      $('progTxt').textContent = (batch.active ? 'Batch clip ' + batch.i + '/' + batch.n + ' · ' : '') + 'Recording… '+fmtTime(Math.max(0,audio.currentTime-b.start))+' / '+fmtTime(b.len)+'  ('+Math.round(p*100)+'%)  – keep this tab visible';
     }
     if((exporting || previewingClip) && !endingExport && audio.currentTime >= b.end - 0.03){
       if(previewingClip){
@@ -909,7 +1014,7 @@ function initFormats(){
     : '<b>This browser records WebM only</b> (YouTube accepts WebM; for an .mp4 convert it with QuickTime/HandBrake/ffmpeg, or use Safari / the newest Chrome).';
 }
 function fmtSelected(){ const v = $('fmt').value; return v === 'mp4' && mp4Mime ? {mime:mp4Mime, ext:'mp4'} : {mime:webmMime, ext:'webm'}; }
-const lockIds = ['imgFile','audFile','res','style','fmt','fps','vbr','muteExp','clipStart','clipStartNum','customLen','fadeIn','fadeOut','fadeInLen','setStartHere','previewClip','jumpStart','showSafe'];
+const lockIds = ['findBest','batchFill','batchOn1','batchOn2','batchOn3','batchStart1','batchStart2','batchStart3','batchBtn','imgFile','audFile','res','style','fmt','fps','vbr','muteExp','clipStart','clipStartNum','customLen','fadeIn','fadeOut','fadeInLen','setStartHere','previewClip','jumpStart','showSafe'];
 function lock(on){
   lockIds.forEach(id => { const el=$(id); if(el) el.disabled = on; });
   document.querySelectorAll('#aspectSeg button, #lenSeg button').forEach(b => b.disabled = on);
@@ -920,7 +1025,7 @@ async function startExport(){
   if(!hasAudio) return;
   const f = fmtSelected(); if(!f.mime){ setStatus('No supported video format.'); return; }
   initAudio(); if(ac.state === 'suspended') await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 800))]);
-  previewingClip = false; audio.pause(); parts.length = 0;
+  previewingClip = false; audio.pause(); parts.length = 0; resetFxClocks();
   const b = clipBounds();
   endingExport = false;
   await seekAudio(b.start);
@@ -960,20 +1065,652 @@ function onRecStop(){
   const wasCancelled = cancelled;
   const b = clipBounds();
   resetAfterExport();
-  if(wasCancelled){ $('prog').style.display = 'none'; $('progTxt').textContent = 'Export cancelled.'; chunks = []; return; }
+  if(wasCancelled){ $('prog').style.display = 'none'; $('progTxt').textContent = 'Export cancelled.'; chunks = []; if(exportWaiter){ const w = exportWaiter; exportWaiter = null; w('cancelled'); } return; }
   const blob = new Blob(chunks, { type: recMime.split(';')[0] });
-  if(recUrl) URL.revokeObjectURL(recUrl);
+  if(recUrl && !batch.active) URL.revokeObjectURL(recUrl);
   recUrl = URL.createObjectURL(blob);
-  const name = safeName($('title').value || audioLabel) + '-' + (W + 'x' + H) + '-' + Math.round(b.len) + 's.' + ext;
+  const name = safeName($('title').value || audioLabel) + (batch.active ? '-start-' + startTag(b.start) : '') + '-' + (W + 'x' + H) + '-' + Math.round(b.len) + 's.' + ext;
   const a = document.createElement('a'); a.href = recUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   $('progBar').style.width = '100%'; $('progTxt').textContent = 'Done!';
   const d = $('done'); d.style.display = 'block';
   d.innerHTML = '✔ Saved <b>' + name + '</b> (' + (blob.size/1048576).toFixed(1) + ' MB, ' + recMime.split(';')[0] + '). If it didn’t download, <a href="' + recUrl + '" download="' + name + '">click here</a>.';
   window.__lastExport = { size: blob.size, type: blob.type, name, mime: recMime, clip: b };
+  if(batch.active){ batch.files.push({ name, url: recUrl, size: blob.size }); renderBatchDone(); }
+  if(exportWaiter){ const w = exportWaiter; exportWaiter = null; w('done'); }
 }
-$('exportBtn').addEventListener('click', () => { exporting ? cancelExport() : startExport(); });
+$('exportBtn').addEventListener('click', () => { if(batch.active){ batch.cancel = true; if(exporting) cancelExport(); return; } exporting ? cancelExport() : startExport(); });
 document.addEventListener('visibilitychange', () => { if(exporting && document.hidden) $('warn').style.display = 'block'; });
 window.addEventListener('beforeunload', e => { if(exporting){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ======== v2 additions ======== */
+/* ---- offline best-part analysis (pure function over decoded mono PCM) ----
+   Features per 23 ms frame: RMS, spectral flux (onset novelty) and 24 log-spaced band energies.
+   Sections are scored by (a) how often their sound repeats elsewhere in the song (choruses/hooks repeat),
+   (b) how loud and dense they are, and (c) how sharply energy/novelty rises into them.
+   Each start is then snapped one beat (or 0.5s) before the detected rise. */
+function analyzePCM(mono, sr, opts){
+  opts = opts || {};
+  var N = 1024, HOP = 512, NB = 24, nF = Math.max(0, Math.floor((mono.length - N) / HOP) + 1);
+  var dur = mono.length / sr, fps = sr / HOP;
+  var rms = new Float32Array(nF), flux = new Float32Array(nF), bands = new Float32Array(nF * NB);
+  var rev = new Uint16Array(N);
+  for(var i=0;i<N;i++){ var r=0, x=i; for(var b=0;b<10;b++){ r=(r<<1)|(x&1); x>>=1; } rev[i]=r; }
+  var cosT = new Float32Array(N/2), sinT = new Float32Array(N/2);
+  for(var i2=0;i2<N/2;i2++){ cosT[i2]=Math.cos(2*Math.PI*i2/N); sinT[i2]=-Math.sin(2*Math.PI*i2/N); }
+  var win = new Float32Array(N); for(var i3=0;i3<N;i3++) win[i3]=0.5-0.5*Math.cos(2*Math.PI*i3/(N-1));
+  var edges = [], bandOf = new Int16Array(N/2).fill(-1), hz = sr/N;
+  for(var e0=0;e0<=NB;e0++) edges.push(60*Math.pow(10000/60, e0/NB));
+  for(var q0=1;q0<N/2;q0++){ var fq = q0*hz; if(fq<edges[0]||fq>=edges[NB]) continue; for(var bb=0;bb<NB;bb++) if(fq>=edges[bb] && fq<edges[bb+1]){ bandOf[q0]=bb; break; } }
+  var re = new Float32Array(N), im = new Float32Array(N), prev = new Float32Array(N/2), cur = new Float32Array(N/2);
+  var bs = new Float64Array(NB), bc = new Int32Array(NB);
+  for(var f=0; f<nF; f++){
+    var o = f*HOP, s2 = 0;
+    for(var k=0;k<N;k++){ var v = mono[o+k]; s2 += v*v; re[rev[k]] = v*win[k]; im[rev[k]] = 0; }
+    rms[f] = Math.sqrt(s2/N);
+    for(var size=2; size<=N; size<<=1){
+      var half = size>>1, step = N/size;
+      for(var st=0; st<N; st+=size){
+        for(var j=0, t=0; j<half; j++, t+=step){
+          var a = st+j, c = a+half, wr = cosT[t], wi = sinT[t];
+          var tr = re[c]*wr - im[c]*wi, ti = re[c]*wi + im[c]*wr;
+          re[c] = re[a]-tr; im[c] = im[a]-ti; re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+    var fl = 0; bs.fill(0); bc.fill(0);
+    for(var q=1;q<N/2;q++){
+      var mg = Math.sqrt(re[q]*re[q]+im[q]*im[q]), m = Math.log(1 + mg*4); cur[q]=m; var d = m - prev[q]; if(d>0) fl += d;
+      var bi = bandOf[q]; if(bi>=0){ bs[bi] += mg; bc[bi]++; }
+    }
+    for(var b2=0;b2<NB;b2++) bands[f*NB+b2] = Math.log(1e-6 + bs[b2]/Math.max(1,bc[b2]));
+    flux[f] = f ? fl/(N/2) : 0;
+    var tmp = prev; prev = cur; cur = tmp;
+  }
+  var P = opts.peaks || 1600, peaks = new Float32Array(P), per = mono.length / P;
+  for(var p=0;p<P;p++){ var a0 = Math.floor(p*per), b0 = Math.min(mono.length, Math.floor((p+1)*per)), mx = 0; for(var z=a0; z<b0; z+=2){ var av = Math.abs(mono[z]); if(av>mx) mx=av; } peaks[p]=mx; }
+  return finishAnalysis(rms, flux, bands, NB, fps, dur, peaks, opts);
+}
+function movAvg(a, w){
+  var n = a.length, out = new Float32Array(n), h = Math.max(1, Math.round(w/2));
+  var pre = new Float64Array(n+1); for(var i=0;i<n;i++) pre[i+1] = pre[i] + a[i];
+  for(var j=0;j<n;j++){ var lo = Math.max(0,j-h), hi = Math.min(n,j+h+1); out[j] = (pre[hi]-pre[lo])/(hi-lo); }
+  return out;
+}
+function pctile(a, p){ var c = Array.prototype.slice.call(a).sort(function(x,y){return x-y;}); return c[Math.min(c.length-1, Math.max(0, Math.floor(p*(c.length-1))))]; }
+function finishAnalysis(rms, flux, bands, NB, fps, dur, peaks, opts){
+  var n = rms.length, clipLen = opts.clipLen || 30;
+  var db = new Float32Array(n); for(var i=0;i<n;i++) db[i] = 20*Math.log10(rms[i] + 1e-4);
+  var dbS = movAvg(db, fps*0.4), lo = pctile(dbS, 0.05), hi = pctile(dbS, 0.98);
+  var e = new Float32Array(n); for(var i2=0;i2<n;i2++) e[i2] = Math.max(0, Math.min(1.1, (dbS[i2]-lo)/Math.max(1e-6, hi-lo)));
+  var fS = movAvg(flux, fps*0.25), fhi = pctile(fS, 0.98) || 1;
+  var fl = new Float32Array(n); for(var i3=0;i3<n;i3++) fl[i3] = Math.min(1.5, fS[i3]/fhi);
+  var pe = new Float64Array(n+1), pf = new Float64Array(n+1);
+  for(var i4=0;i4<n;i4++){ pe[i4+1] = pe[i4]+e[i4]; pf[i4+1] = pf[i4]+fl[i4]; }
+  function mean(pre, a, b){ a = Math.max(0, Math.round(a)); b = Math.min(n, Math.round(b)); return b>a ? (pre[b]-pre[a])/(b-a) : 0; }
+  // ---- section windows (1 s hop) described by mean + std of band energies ----
+  var WS = Math.min(opts.ws||6, Math.max(2, dur/6)), wlen = Math.round(fps*WS), M = Math.max(0, Math.floor(dur - WS));
+  var D = NB*2, feat = new Float32Array(M*D);
+  for(var m=0;m<M;m++){
+    var f0 = Math.round(m*fps), f1 = Math.min(n, f0+wlen), cnt = Math.max(1, f1-f0);
+    for(var b=0;b<NB;b++){
+      var s=0, s2=0; for(var f=f0; f<f1; f++){ var v = bands[f*NB+b]; s+=v; s2+=v*v; }
+      var mu = s/cnt; feat[m*D+b] = mu; feat[m*D+NB+b] = Math.sqrt(Math.max(0, s2/cnt - mu*mu));
+    }
+  }
+  for(var d=0; d<D; d++){ var su=0, sq=0; for(var mm=0;mm<M;mm++){ var vv=feat[mm*D+d]; su+=vv; sq+=vv*vv; } var mu2 = su/Math.max(1,M), sd = Math.sqrt(Math.max(1e-9, sq/Math.max(1,M)-mu2*mu2)); for(var m3=0;m3<M;m3++) feat[m3*D+d] = (feat[m3*D+d]-mu2)/sd; }
+  for(var m4=0;m4<M;m4++){ var nn=0; for(var d2=0; d2<D; d2++) nn += feat[m4*D+d2]*feat[m4*D+d2]; nn = Math.sqrt(nn)||1; for(var d3=0; d3<D; d3++) feat[m4*D+d3] /= nn; }
+  var gap = Math.max(8, Math.min(24, dur*0.14)), rep = new Float32Array(M);
+  for(var a=0;a<M;a++){
+    var best3 = [-1,-1,-1];
+    for(var c=0;c<M;c++){
+      if(Math.abs(c-a) < gap) continue;
+      var sim = 0; for(var d4=0; d4<D; d4++) sim += feat[a*D+d4]*feat[c*D+d4];
+      if(sim > best3[2]){ best3[2] = sim; best3.sort(function(x,y){ return y-x; }); }
+    }
+    var tot=0, cn=0; for(var u=0;u<3;u++) if(best3[u] > -1){ tot += best3[u]*(u==0?0.5:u==1?0.3:0.2); cn += (u==0?0.5:u==1?0.3:0.2); }
+    rep[a] = cn ? tot/cn : 0;
+  }
+  var rlo = pctile(rep, 0.1), rhi = pctile(rep, 0.95);
+  // ---- structural boundaries: where the sound changes most (verse->chorus, build->drop ...) ----
+  var pb = new Float64Array((n+1)*NB);
+  for(var f9=0; f9<n; f9++) for(var b9=0;b9<NB;b9++) pb[(f9+1)*NB+b9] = pb[f9*NB+b9] + bands[f9*NB+b9];
+  var bsd = new Float32Array(NB);
+  for(var b8=0;b8<NB;b8++){ var s8=0, q8=0; for(var f8=0; f8<n; f8++){ var v8=bands[f8*NB+b8]; s8+=v8; q8+=v8*v8; } var m8=s8/n; bsd[b8]=Math.sqrt(Math.max(1e-9,q8/n-m8*m8)); }
+  var BW = Math.round(fps*3), hop = 4, nov = new Float32Array(n);
+  for(var u=BW; u<n-BW; u+=hop){
+    var ss = 0;
+    for(var b7=0;b7<NB;b7++){ var a7 = (pb[(u+BW)*NB+b7]-pb[u*NB+b7])/BW, c7 = (pb[u*NB+b7]-pb[(u-BW)*NB+b7])/BW, dd7 = (a7-c7)/bsd[b7]; ss += dd7*dd7; }
+    nov[u] = Math.sqrt(ss);
+  }
+  var peaksB = [], pr = Math.round(fps*1.5);
+  for(var u2=BW; u2<n-BW; u2+=hop){
+    var isMax = true; for(var j3=-Math.floor(pr/hop); j3<=Math.floor(pr/hop); j3++){ var k3=u2+j3*hop; if(k3>=BW && k3<n-BW && nov[k3] > nov[u2]){ isMax=false; break; } }
+    if(isMax && nov[u2] > 0) peaksB.push(u2);
+  }
+  var novs = peaksB.map(function(p){ return nov[p]; }), nref = pctile(novs.length?novs:[1], 0.9) || 1;
+  var score = new Float32Array(M), rise = new Float32Array(M);
+  var cands = [];
+  peaksB.forEach(function(p){
+    var t = p/fps; if(t < 1.0) return;
+    var mi = Math.max(0, Math.min(M-1, Math.round(t))), repM = 0; for(var q=Math.max(0,mi-1); q<=Math.min(M-1,mi+1); q++) repM = Math.max(repM, rep[q]);
+    var repN = Math.max(0, Math.min(1.1, (repM-rlo)/Math.max(1e-6, rhi-rlo)));
+    var after = mean(pe, p, p+fps*8), before = mean(pe, p-fps*6, p), fa = mean(pf, p, p+fps*8), fb = mean(pf, p-fps*6, p);
+    var rs = Math.max(0, after-before) + 0.5*Math.max(0, fa-fb);
+    var bn = Math.min(1.3, nov[p]/nref);
+    cands.push({ i: p, t: t, s: 0, c: [repN, bn, after, fa, Math.min(1, rs*2)] });
+  });
+  // ---- aligned repetition: do the 10 s that follow two boundaries sound the same, frame by frame? ----
+  var ZB = new Float32Array(n*NB), zm = new Float32Array(NB);
+  for(var b6=0;b6<NB;b6++){ var s6=0; for(var f6=0; f6<n; f6++) s6 += bands[f6*NB+b6]; zm[b6]=s6/n; }
+  var sm = Math.max(1, Math.round(fps*0.2));
+  for(var f5=0; f5<n; f5++){ var nn5=0; for(var b5=0;b5<NB;b5++){ var z5=(bands[f5*NB+b5]-zm[b5])/bsd[b5]; ZB[f5*NB+b5]=z5; nn5+=z5*z5; } nn5=Math.sqrt(nn5)||1; for(var b4=0;b4<NB;b4++) ZB[f5*NB+b4]/=nn5; }
+  var AL = Math.round(fps*10), astep = 3;
+  function alignedSim(p, q){
+    var tot = 0, cnt = 0, L = Math.min(AL, n-p, n-q);
+    for(var o=0;o<L;o+=astep){ var dsum=0; for(var b3=0;b3<NB;b3++) dsum += ZB[(p+o)*NB+b3]*ZB[(q+o)*NB+b3]; tot += dsum; cnt++; }
+    return cnt ? tot/cnt : 0;
+  }
+  cands.forEach(function(c1){
+    var ms = [];
+    cands.forEach(function(c2){ if(Math.abs(c2.t-c1.t) >= 12) ms.push(alignedSim(c1.i, c2.i)); });
+    ms.sort(function(x,y){ return y-x; });
+    c1.al = ms.length ? (ms[0]*0.6 + (ms[1]===undefined?ms[0]:ms[1])*0.4) : 0;
+  });
+  cands.forEach(function(c){
+    var alN = Math.max(0, Math.min(1.1, (c.al-0.2)/0.3));
+    c.s = 0.25*c.c[0] + 0.25*c.c[1] + 0.20*c.c[2] + 0.10*c.c[3] + 0.20*alN;
+    var mi2 = Math.max(0, Math.min(M-1, Math.round(c.t))); score[mi2] = Math.max(score[mi2], c.s);
+  });
+  // tempo from novelty autocorrelation
+  var lagLo = Math.round(fps*0.30), lagHi = Math.round(fps*1.0), best = 0, bestLag = 0, mean0 = 0, na = 0;
+  var fm = movAvg(flux, 2), nm = new Float32Array(n), base = movAvg(flux, fps*0.7);
+  for(var k2=0;k2<n;k2++) nm[k2] = Math.max(0, fm[k2]-base[k2]);
+  for(var lag=lagLo; lag<=lagHi; lag++){ var sx=0; for(var m5=lag;m5<n;m5++) sx += nm[m5]*nm[m5-lag]; mean0 += sx; na++; if(sx>best){ best=sx; bestLag=lag; } }
+  var conf = mean0>0 ? best/(mean0/Math.max(1,na)) : 0;
+  var beat = (bestLag && conf > 1.25) ? bestLag/fps : 0.5; if(beat<0.3) beat*=2; if(beat>1.0) beat/=2;
+  var bpm = bestLag ? 60/(bestLag/fps) : 0;
+  // top 3 non-overlapping candidates
+  var minGap = Math.max(10, Math.min(24, clipLen*0.6));
+  cands.sort(function(x,y){ return y.s-x.s; });
+  var picked = [], maxStart = dur - Math.min(clipLen, 8);
+  for(var ci=0; ci<cands.length && picked.length<3; ci++){
+    var cd = cands[ci]; if(cd.t > maxStart) continue;
+    var ok = true; for(var pi=0; pi<picked.length; pi++) if(Math.abs(picked[pi].t - cd.t) < minGap){ ok=false; break; }
+    if(ok) picked.push(cd);
+  }
+  var maxScore = picked.length ? picked[0].s : 1;
+  var out = picked.map(function(pk){
+    var onset = pk.t, startT = Math.max(0, onset - beat);
+    return { start: Math.round(startT*10)/10, onset: Math.round(onset*100)/100, score: Math.round(100*pk.s/maxScore) };
+  });
+  out.forEach(function(o,i){ o.rank = i+1; });
+  return { dur: dur, fps: fps, env: e, flux: fl, peaks: peaks, picks: out, bpm: Math.round(bpm), beat: beat, conf: conf, rep: rep, score: score, cands: cands };
+}
+
+/* ======================================================================
+   v2 additions shared by the Video Maker and the Social Maker:
+   style presets, remembered settings, Ken Burns motion, glitch effects, logo layer
+   ====================================================================== */
+const IS_SOCIAL = (typeof safeBox === 'function');
+const EXTRA_NUM = ['kbSpeed','kbInt','fxSplitI','fxScanI','fxSliceI','fxFlickI','logoSize','logoOpacity','logoMargin']
+  .concat(IS_SOCIAL ? ['hookDur','hookY','hookSize','ctaDur','ctaY','ctaSize'] : []);
+const EXTRA_FMT = { kbSpeed:v=>(+v).toFixed(1)+'×', kbInt:v=>v+'%', fxSplitI:v=>v+'%', fxScanI:v=>v+'%', fxSliceI:v=>v+'%', fxFlickI:v=>v+'%',
+  logoSize:v=>v+'%', logoOpacity:v=>v+'%', logoMargin:v=>v+'%', hookDur:v=>(+v).toFixed(1)+'s', hookY:v=>v+'%', hookSize:v=>v,
+  ctaDur:v=>(+v).toFixed(1)+'s', ctaY:v=>v+'%', ctaSize:v=>v };
+function readState(){
+  readStateBase();
+  EXTRA_NUM.forEach(id => { const el = $(id); S[id] = parseFloat(el.value); const o = $(id+'V'); if(o) o.textContent = EXTRA_FMT[id](el.value); });
+  ['kbOn','fxSplit','fxScan','fxSlice','fxFlick','logoOn'].forEach(id => { S[id] = $(id).checked; });
+  S.logoPos = $('logoPos').value; S.logoBlend = $('logoBlend').value;
+  if(IS_SOCIAL){
+    S.hookOn = $('hookOn').checked; S.hookText = $('hookText').value; S.hookColor = $('hookColor').value;
+    S.ctaOn = $('ctaOn').checked; S.ctaText = $('ctaText').value;
+  }
+}
+
+/* ---------------- Ken Burns background motion ---------------- */
+let kbT = 0, bgQLast = 1;
+function bgQ(){ return (S.kbOn && S.kbInt > 0) ? 1.3 : 1; }   // background is built a little oversize so the zoom stays sharp
+function drawBackground(sc, dt){
+  const q = bgQ();
+  if(q === 1){ ctx.drawImage(bgCv, W*(1-sc)/2, H*(1-sc)/2, W*sc, H*sc); return; }
+  kbT += dt * S.kbSpeed;
+  const I = S.kbInt/100;
+  const z = 1 + 0.12*I + 0.18*I*(0.5 - 0.5*Math.cos(kbT*2*Math.PI/48));
+  const maxX = (1 - 1/z)/2*W*0.9, maxY = (1 - 1/z)/2*H*0.9;
+  const px = Math.sin(kbT*2*Math.PI/67)*maxX, py = Math.sin(kbT*2*Math.PI/41 + 1.3)*maxY;
+  const sw = bgCv.width/z, sh = bgCv.height/z;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bgCv, (bgCv.width - sw)/2 + px*q, (bgCv.height - sh)/2 + py*q, sw, sh, W*(1-sc)/2, H*(1-sc)/2, W*sc, H*sc);
+}
+
+/* ---------------- Glitch effects (bass-reactive) ---------------- */
+const fx = { hit:0, flick:0, slow:0, lastHit:-1, clock:0, slices:[], sliceAge:99, copy:null, tR:null, tC:null, scanOff:0, ms:0 };
+function resetFxClocks(){ kbT = 0; fx.hit = 0; fx.flick = 0; fx.clock = 0; fx.lastHit = -1; fx.slices = []; }
+function fxCanvas(key){
+  let c = fx[key];
+  if(!c){ c = fx[key] = document.createElement('canvas'); }
+  if(c.width !== W || c.height !== H){ c.width = W; c.height = H; }
+  return c;
+}
+function triggerHit(strength){ fx.hit = Math.max(fx.hit, strength); fx.lastHit = fx.clock; fx.sliceAge = 99; if(S.fxFlick) fx.flick = 0.07 + Math.random()*0.07; }
+function applyGlitch(dt){
+  fx.clock += dt;
+  fx.slow += (bass - fx.slow) * Math.min(1, dt*4);
+  const rise = bass - fx.slow;
+  if(rise > 0.08 && bass > 0.22 && fx.clock - fx.lastHit > 0.10){
+    triggerHit(Math.min(1, 0.45 + rise*3));
+    if(S.fxFlick && Math.random() > 0.25 + 0.6*(S.fxFlickI/100)) fx.flick = 0;
+  }
+  fx.hit *= Math.exp(-dt*9);
+  if(fx.flick > 0) fx.flick -= dt;
+  if(!(S.fxSplit || S.fxScan || S.fxSlice || S.fxFlick)) return;
+  const t0 = performance.now(), hit = fx.hit;
+  // slice displacement: horizontal strips of the picture jump sideways (wraps around)
+  if(S.fxSlice && hit > 0.12){
+    const I = S.fxSliceI/100, cp = fxCanvas('copy');
+    cp.getContext('2d').drawImage(cv, 0, 0);
+    fx.sliceAge += dt;
+    if(fx.sliceAge > 0.045 || !fx.slices.length){
+      const n = Math.round(2 + I*8*hit + Math.random()*2); fx.slices = [];
+      for(let i=0;i<n;i++){
+        const h = Math.max(4, Math.round(H*(0.012 + Math.random()*0.07*(0.4 + I)))), y = Math.floor(Math.random()*(H-h));
+        const dx = (Math.random() < 0.5 ? -1 : 1) * W*(0.015 + Math.random()*0.10)*I*(0.4 + 0.6*hit);
+        fx.slices.push({ y, h, dx });
+      }
+      fx.sliceAge = 0;
+    }
+    for(const s of fx.slices){
+      ctx.drawImage(cp, 0, s.y, W, s.h, s.dx, s.y, W, s.h);
+      ctx.drawImage(cp, 0, s.y, W, s.h, s.dx > 0 ? s.dx - W : s.dx + W, s.y, W, s.h);
+    }
+  }
+  // chromatic (RGB) split: red and cyan ghosts pushed apart, stronger on hits (1:1 pixel copies, no scaling, so it stays cheap)
+  if(S.fxSplit){
+    const I = S.fxSplitI/100, a = Math.round(W*0.022*I*(0.12 + 0.88*hit));
+    if(a >= 1){
+      const tR = fxCanvas('tR'), tC = fxCanvas('tC'), gr = tR.getContext('2d'), gc = tC.getContext('2d');
+      gr.globalCompositeOperation = 'copy'; gr.drawImage(cv, 0, 0); gr.globalCompositeOperation = 'multiply'; gr.fillStyle = '#ff0000'; gr.fillRect(0, 0, W, H); gr.globalCompositeOperation = 'source-over';
+      gc.globalCompositeOperation = 'copy'; gc.drawImage(cv, 0, 0); gc.globalCompositeOperation = 'multiply'; gc.fillStyle = '#00ffff'; gc.fillRect(0, 0, W, H); gc.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.globalCompositeOperation = 'copy'; ctx.drawImage(tR, a, 0);
+      ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(tC, -a, 0);
+      ctx.restore();
+    }
+  }
+  // scanlines (+ a faint rolling bar), a bit stronger on hits
+  if(S.fxScan){
+    const I = S.fxScanI/100, lh = Math.max(3, Math.round(4*U));
+    fx.scanOff = (fx.scanOff + dt*30*U) % lh;
+    ctx.save(); ctx.globalAlpha = Math.min(0.85, I*(0.32 + 0.35*hit)); ctx.fillStyle = '#000'; ctx.beginPath();
+    const th = Math.ceil(lh/2); for(let y = fx.scanOff - lh; y < H; y += lh) ctx.rect(0, y, W, th);
+    ctx.fill(); ctx.restore();
+    const ry = ((fx.clock*0.11) % 1.25 - 0.12)*H, g = ctx.createLinearGradient(0, ry - 70*U, 0, ry + 70*U);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,' + (0.05*I + 0.07*I*hit).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, ry - 70*U, W, 140*U); ctx.restore();
+  }
+  // brief flicker: a quick bright or dark flash
+  if(S.fxFlick && fx.flick > 0){
+    const I = S.fxFlickI/100; ctx.save();
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + (0.06 + 0.22*I*Math.random()).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.12 + 0.4*I*Math.random()).toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  fx.ms = fx.ms*0.9 + (performance.now() - t0)*0.1;
+}
+
+/* ---------------- Logo / watermark layer ---------------- */
+let logoImg = null, logoUrl = null;
+$('logoFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  if(logoUrl) URL.revokeObjectURL(logoUrl);
+  logoUrl = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => { logoImg = im; $('logoName').textContent = f.name; $('logoOn').checked = true; };
+  im.onerror = () => setStatus('Could not read that logo image.');
+  im.src = logoUrl;
+});
+$('logoClear').addEventListener('click', () => { logoImg = null; $('logoFile').value = ''; $('logoName').textContent = 'Choose logo image…'; });
+function logoRect(){
+  if(!logoImg || !S.logoOn) return null;
+  const area = IS_SOCIAL ? safeBox() : { x:0, y:0, w:W, h:H };
+  const m = S.logoMargin/100*Math.min(W, H);
+  const iw = logoImg.naturalWidth || logoImg.width, ih = logoImg.naturalHeight || logoImg.height; if(!iw || !ih) return null;
+  let lw = W*S.logoSize/100, lh = lw*ih/iw;
+  const k = Math.min(1, Math.max(8, area.w - 2*m)/lw, Math.max(8, area.h - 2*m)/lh); lw *= k; lh *= k;   // never leave the safe area
+  const p = S.logoPos;
+  const x = p.indexOf('l') >= 0 ? area.x + m : p.indexOf('r') >= 0 ? area.x + area.w - m - lw : area.x + (area.w - lw)/2;
+  const y = p.indexOf('t') >= 0 ? area.y + m : p.indexOf('b') >= 0 ? area.y + area.h - m - lh : area.y + (area.h - lh)/2;
+  return { x, y, w: lw, h: lh };
+}
+function drawLogo(){
+  const r = logoRect(); if(!r) return;
+  ctx.save(); ctx.globalAlpha = S.logoOpacity/100; if(S.logoBlend === 'screen') ctx.globalCompositeOperation = 'screen';
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(logoImg, r.x, r.y, r.w, r.h); ctx.restore();
+}
+// nudge a centred text block up or down so it does not sit on top of the logo
+function avoidLogo(cx, cy, bw, bh, box){
+  const lr = logoRect(); if(!lr) return cy;
+  const ov = cx - bw/2 < lr.x + lr.w && cx + bw/2 > lr.x && cy - bh/2 < lr.y + lr.h && cy + bh/2 > lr.y;
+  if(!ov) return cy;
+  const gap = 14*U, lcy = lr.y + lr.h/2;
+  const ny = lcy > cy ? lr.y - gap - bh/2 : lr.y + lr.h + gap + bh/2;
+  return Math.max(box.y + bh/2 + 8*U, Math.min(box.y2 - bh/2 - 8*U, ny));
+}
+
+/* ---------------- Alias style presets ---------------- */
+const FONTS = { sans:'-apple-system,"Helvetica Neue",Arial,sans-serif', heavy:'"Arial Black","Helvetica Neue",Impact,sans-serif', serif:'Georgia,"Times New Roman",serif', mono:'"Courier New",Menlo,monospace', impact:'Impact,"Arial Narrow",sans-serif' };
+const FX_OFF = { fxSplit:false, fxSplitI:50, fxScan:false, fxScanI:40, fxSlice:false, fxSliceI:50, fxFlick:false, fxFlickI:40 };
+const PRESETS = [
+  { id:'chrome-mutiny', name:'Chrome Mutiny', note:'Cyberpunk industrial metal — neon cyan to magenta, Impact type, mirrored spectrum, slow Ken Burns, and RGB split / scanlines / slice shift / flicker on every bass hit.',
+    v: Object.assign({}, FX_OFF, { style:'barsMirror', color1:'#00e5ff', color2:'#ff2bd6', useGrad:true, glow:34, sens:1.35, smooth:0.7, bars:72, thick:5, mirror:true, darken:42, blur:0, pulse:true,
+      font:FONTS.impact, textColor:'#e6f4ff', kbOn:true, kbSpeed:1.2, kbInt:45, fxSplit:true, fxSplitI:55, fxScan:true, fxScanI:35, fxSlice:true, fxSliceI:45, fxFlick:true, fxFlickI:30 }) },
+  { id:'precice', name:'pREC.ice', note:'The original look: violet to cyan, clean sans type, mirrored spectrum, gentle Ken Burns, no glitch. (One name, many voices — the neutral house style.)',
+    v: Object.assign({}, FX_OFF, { style:'barsMirror', color1:'#7c5cff', color2:'#22d3ee', useGrad:true, glow:22, sens:1.2, smooth:0.78, bars:64, thick:4, mirror:true, darken:35, blur:0, pulse:true,
+      font:FONTS.sans, textColor:'#ffffff', kbOn:true, kbSpeed:0.7, kbInt:25 }) },
+  { id:'cinderwall', name:'Cinderwall', note:'Dark alt-rock / post-grunge — ember orange to crimson, heavy type, a raw waveform line, dark background, slow Ken Burns and a low fire-flicker.',
+    v: Object.assign({}, FX_OFF, { style:'wave', color1:'#ff6a1f', color2:'#b0121b', useGrad:true, glow:20, sens:1.2, smooth:0.8, bars:64, thick:5, mirror:true, darken:52, blur:0, pulse:true,
+      font:FONTS.heavy, textColor:'#efe6dc', kbOn:true, kbSpeed:0.6, kbInt:35, fxFlick:true, fxFlickI:25 }) },
+  { id:'vaultwood', name:'Vaultwood', note:'Cinematic Celtic folk-punk / gothic — lantern gold to deep plum, serif type, drifting particles like smoke and sparks, slow Ken Burns, a faint lantern flicker.',
+    v: Object.assign({}, FX_OFF, { style:'particles', color1:'#f2b24a', color2:'#7b3fa0', useGrad:true, glow:30, sens:1.2, smooth:0.8, bars:64, thick:4, mirror:true, darken:48, blur:0, pulse:true,
+      font:FONTS.serif, textColor:'#f4e7c8', kbOn:true, kbSpeed:0.5, kbInt:40, fxFlick:true, fxFlickI:22 }) }
+];
+const PRESET_KEYS = ['style','color1','color2','useGrad','glow','sens','smooth','bars','thick','mirror','darken','blur','pulse','font','textColor','kbOn','kbSpeed','kbInt',
+  'fxSplit','fxSplitI','fxScan','fxScanI','fxSlice','fxSliceI','fxFlick','fxFlickI'];
+const USER_PRESET_EXTRA = ['logoPos','logoSize','logoOpacity','logoMargin','logoBlend'];
+const SKEY = IS_SOCIAL ? 'musicViz.socialMaker.settings.v2' : 'musicViz.videoMaker.settings.v2';
+const UKEY = 'musicViz.userPresets.v2';
+function setCtl(id, v){
+  const el = $(id); if(!el) return;
+  if(el.type === 'checkbox') el.checked = !!v;
+  else {
+    if(el.tagName === 'SELECT' && ![...el.options].some(o => o.value === String(v))) return;
+    el.value = v;
+  }
+  el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true}));
+}
+function applyValues(vals){
+  Object.keys(vals).forEach(k => setCtl(k, vals[k]));
+  readState(); buildSprites(); bgDirty = true;
+}
+function snapshot(ids){ const o = {}; ids.forEach(id => { const el = $(id); if(el) o[id] = el.type === 'checkbox' ? el.checked : el.value; }); return o; }
+function loadUserPresets(){ try{ const a = JSON.parse(localStorage.getItem(UKEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function storeUserPresets(a){ try{ localStorage.setItem(UKEY, JSON.stringify(a)); return true; }catch(e){ setStatus('Could not save: this browser is blocking local storage.'); return false; } }
+function buildPresetSelect(selected){
+  const sel = $('presetSel'); sel.innerHTML = '';
+  sel.add(new Option('— Custom (no preset) —', ''));
+  const g1 = document.createElement('optgroup'); g1.label = 'Alias presets';
+  PRESETS.forEach(p => g1.appendChild(new Option(p.name, 'a:' + p.id))); sel.appendChild(g1);
+  const ups = loadUserPresets();
+  if(ups.length){ const g2 = document.createElement('optgroup'); g2.label = 'My presets'; ups.forEach(p => g2.appendChild(new Option(p.name, 'u:' + p.name))); sel.appendChild(g2); }
+  sel.value = selected || ''; if(sel.value !== (selected || '')) sel.value = '';
+  presetUi();
+}
+function presetUi(){
+  const v = $('presetSel').value; let note = 'One click loads an alias look: colors, font, visualizer style, background motion and glitch effects. You can still tweak anything afterwards.';
+  if(v.startsWith('a:')){ const p = PRESETS.find(x => 'a:' + x.id === v); if(p) note = p.note; }
+  else if(v.startsWith('u:')) note = 'Your saved preset. Applying it restores the look, motion, effects and logo placement you saved.';
+  $('presetNote').textContent = note; $('presetDel').disabled = !v.startsWith('u:');
+}
+function applyPresetByValue(v){
+  if(v.startsWith('a:')){ const p = PRESETS.find(x => 'a:' + x.id === v); if(p) applyValues(p.v); }
+  else if(v.startsWith('u:')){ const p = loadUserPresets().find(x => 'u:' + x.name === v); if(p) applyValues(p.v); }
+  presetUi();
+}
+
+/* ---------------- Remembered settings + reset ---------------- */
+const SKIP_PERSIST = new Set(['title','clipStart','clipStartNum','presetName','presetSel']);
+function persistIds(){
+  return [...document.querySelectorAll('aside input, aside select')]
+    .filter(el => el.id && el.type !== 'file' && el.type !== 'button' && !SKIP_PERSIST.has(el.id) && el.id.indexOf('batch') !== 0).map(el => el.id);
+}
+let DEFAULTS = null, saveTimer = null, restoring = false;
+function saveSettings(){
+  if(restoring || !DEFAULTS) return;
+  try{ localStorage.setItem(SKEY, JSON.stringify({ v: snapshot(persistIds()), aspect, lenPref: IS_SOCIAL ? clipLenPref : null, preset: $('presetSel').value })); }catch(e){}
+}
+function scheduleSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(saveSettings, 250); }
+function applySettingsObject(o){
+  restoring = true;
+  try{
+    if(o.aspect && o.aspect !== aspect){ const b = document.querySelector('#aspectSeg button[data-a="' + o.aspect + '"]'); if(b) b.click(); }
+    Object.keys(o.v || {}).forEach(k => setCtl(k, o.v[k]));
+    if(IS_SOCIAL && o.lenPref != null) setLenPref(o.lenPref === 'custom' ? 'custom' : parseInt(o.lenPref, 10));
+    readState(); setSize(); buildSprites(); bgDirty = true;
+  } finally { restoring = false; }
+}
+function restoreSettings(){
+  let o = null; try{ o = JSON.parse(localStorage.getItem(SKEY) || 'null'); }catch(e){}
+  if(!o) return;
+  applySettingsObject(o);
+  buildPresetSelect(o.preset || '');
+}
+function resetToDefaults(){
+  if(typeof exporting !== 'undefined' && exporting) return;
+  try{ localStorage.removeItem(SKEY); }catch(e){}
+  applySettingsObject(DEFAULTS);
+  buildPresetSelect('');
+  setStatus('Settings reset to defaults. Your saved presets were kept.');
+}
+function initExtras(){
+  buildPresetSelect('');
+  DEFAULTS = { v: snapshot(persistIds()), aspect: aspect, lenPref: IS_SOCIAL ? clipLenPref : null };
+  restoreSettings();
+  $('presetSel').addEventListener('change', () => { applyPresetByValue($('presetSel').value); scheduleSave(); });
+  $('presetSave').addEventListener('click', () => {
+    const name = $('presetName').value.trim().replace(/[<>&"]/g, '').slice(0, 40); if(!name){ $('presetName').focus(); return; }
+    const ups = loadUserPresets().filter(p => p.name !== name);
+    ups.push({ name, v: snapshot(PRESET_KEYS.concat(USER_PRESET_EXTRA)) });
+    if(storeUserPresets(ups)){ buildPresetSelect('u:' + name); $('presetName').value = ''; setStatus('Saved preset "' + name + '".'); scheduleSave(); }
+  });
+  $('presetDel').addEventListener('click', () => {
+    const v = $('presetSel').value; if(!v.startsWith('u:')) return;
+    storeUserPresets(loadUserPresets().filter(p => 'u:' + p.name !== v)); buildPresetSelect(''); scheduleSave();
+  });
+  $('resetBtn').addEventListener('click', resetToDefaults);
+  $('fxTest').addEventListener('click', () => { triggerHit(1); if(S.fxFlick) fx.flick = 0.12; });
+  document.addEventListener('input', scheduleSave); document.addEventListener('change', scheduleSave);
+  document.querySelectorAll('#aspectSeg button, #lenSeg button').forEach(b => b.addEventListener('click', scheduleSave));
+}
+const EXT = { fx, PRESETS, applyValues, applyPresetByValue, triggerHit, resetToDefaults, saveSettings, snapshot, persistIds, loadUserPresets, get logoLoaded(){ return !!logoImg; } };
+
+/* ======================================================================
+   v2 additions for the Social Maker only:
+   best-part finder, waveform strip + markers, batch export, hook text, end card
+   ====================================================================== */
+let audioFileRef = null, analysis = null, bestPicks = [], forceClipT = null, lastStripKey = '';
+const batch = { active:false, cancel:false, i:0, n:0, files:[] };
+let exportWaiter = null;
+const fmtTimeT = t => { t = Math.max(0, t || 0); const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+function startTag(s){ const m = Math.floor(s/60), sec = Math.round((s - m*60)*10)/10; return m + 'm' + (sec < 10 ? '0' : '') + sec + 's'; }
+
+/* ---------------- hook line + end card ---------------- */
+function clipRelT(){
+  if(forceClipT != null) return { t: forceClipT, len: clipBounds().len };
+  if(exporting || previewingClip){ const b = clipBounds(); return { t: audio.currentTime - b.start, len: b.len }; }
+  return null;
+}
+function wrapLines(text, maxW){
+  const words = text.split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  words.forEach(w => { const t = cur ? cur + ' ' + w : w; if(cur && ctx.measureText(t).width > maxW){ lines.push(cur); cur = w; } else cur = t; });
+  if(cur) lines.push(cur); return lines.length ? lines : [''];
+}
+function backOut(p){ const c1 = 1.70158, c3 = c1 + 1, q = p - 1; return 1 + c3*q*q*q + c1*q*q; }
+function drawHook(rt){
+  if(!S.hookOn || !S.hookText.trim()) return;
+  let t = 0.9, dur = S.hookDur;
+  if(rt){ t = rt.t; if(t < 0 || t > dur) return; }
+  const box = safeBox(), maxW = box.w*0.86;
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let fs = S.hookSize*U, lines, lh;
+  for(let i=0;i<80;i++){
+    ctx.font = '800 ' + fs + 'px ' + S.font; lines = wrapLines(S.hookText.trim(), maxW);
+    const widest = Math.max.apply(null, lines.map(l => ctx.measureText(l).width)); lh = fs*1.12;
+    if((widest <= maxW && lines.length*lh <= box.h*0.45) || fs < 8*U) break; fs *= 0.94;
+  }
+  const bh = lines.length*lh, pad = 10*U;
+  const cx = box.cx; let cy = Math.max(box.y + bh/2 + pad, Math.min(box.y2 - bh/2 - pad, H*S.hookY/100));
+  cy = avoidLogo(cx, cy, Math.max.apply(null, lines.map(l => ctx.measureText(l).width)), bh, box);
+  const p = Math.min(1, t/0.34), sc = 0.55 + 0.45*backOut(p);
+  let alpha = Math.min(1, t/0.1), scale = sc;
+  if(rt && t > dur - 0.25){ const k = Math.max(0, (dur - t)/0.25); alpha *= k; scale *= 1 + (1 - k)*0.04; }
+  ctx.translate(cx, cy); ctx.scale(scale, scale); ctx.globalAlpha = Math.max(0, alpha); ctx.lineJoin = 'round';
+  const drawLines = (dx, color, blur) => {
+    ctx.fillStyle = color; ctx.shadowColor = blur ? S.color1 : 'transparent'; ctx.shadowBlur = blur;
+    lines.forEach((l, i) => ctx.fillText(l, dx, (i - (lines.length-1)/2)*lh));
+  };
+  if(t < 0.34){ const off = (1 - t/0.34)*16*U; ctx.globalAlpha = Math.max(0, alpha)*0.8; drawLines(-off, S.color2, 0); drawLines(off, S.color1, 0); ctx.globalAlpha = Math.max(0, alpha); }
+  ctx.lineWidth = Math.max(2, fs*0.08); ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 0;
+  lines.forEach((l, i) => ctx.strokeText(l, 0, (i - (lines.length-1)/2)*lh));
+  drawLines(0, S.hookColor, 22*U);
+  ctx.restore();
+}
+function drawCta(rt){
+  if(!S.ctaOn || !S.ctaText.trim()) return;
+  let t = 1; const dur = S.ctaDur;
+  if(rt){ t = rt.t - (rt.len - dur); if(t < 0) return; }
+  const box = safeBox(); ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let fs = S.ctaSize*U; const maxW = box.w*0.84;
+  ctx.font = '800 ' + fs + 'px ' + S.font; const text = S.ctaText.trim();
+  for(let i=0;i<80 && fs > 8*U && ctx.measureText(text).width + fs*1.6 > maxW; i++){ fs *= 0.94; ctx.font = '800 ' + fs + 'px ' + S.font; }
+  const tw = ctx.measureText(text).width, pw = tw + fs*1.6, ph = fs*1.75;
+  const cx = box.cx; let cy = Math.max(box.y + ph/2 + 8*U, Math.min(box.y2 - ph/2 - 14*U, H*S.ctaY/100));
+  cy = avoidLogo(cx, cy, pw, ph, box);
+  const p = Math.min(1, t/0.4), scale = 0.8 + 0.2*backOut(p), alpha = Math.min(1, t/0.18);
+  ctx.translate(cx, cy); ctx.scale(scale, scale); ctx.globalAlpha = alpha;
+  const rr = ph/2, x0 = -pw/2, y0 = -ph/2;
+  ctx.beginPath(); ctx.moveTo(x0 + rr, y0); ctx.lineTo(x0 + pw - rr, y0); ctx.arc(x0 + pw - rr, 0, rr, -Math.PI/2, Math.PI/2); ctx.lineTo(x0 + rr, y0 + ph); ctx.arc(x0 + rr, 0, rr, Math.PI/2, Math.PI*1.5); ctx.closePath();
+  ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.fill();
+  const g = ctx.createLinearGradient(x0, 0, x0 + pw, 0); g.addColorStop(0, S.color1); g.addColorStop(1, S.useGrad ? S.color2 : S.color1);
+  ctx.lineWidth = Math.max(2, 3*U); ctx.strokeStyle = g; ctx.shadowColor = S.color1; ctx.shadowBlur = 14*U; ctx.stroke();
+  ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff'; ctx.fillText(text, 0, fs*0.04);
+  ctx.restore();
+}
+function drawOverlays(){ const rt = clipRelT(); drawHook(rt); drawCta(rt); }
+
+/* ---------------- best part finder ---------------- */
+async function decodeMono(file){
+  const buf = await file.arrayBuffer();
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if(!OAC) throw new Error('OfflineAudioContext is not available in this browser');
+  const sr = 22050, octx = new OAC(1, sr, sr);
+  const ab = await new Promise((res, rej) => { try{ const p = octx.decodeAudioData(buf, res, rej); if(p && p.then) p.then(res, rej); }catch(e){ rej(e); } });
+  const n = ab.length, ch = ab.numberOfChannels, mono = new Float32Array(n);
+  for(let c=0;c<ch;c++){ const d = ab.getChannelData(c); for(let i=0;i<n;i++) mono[i] += d[i]/ch; }
+  return mono;
+}
+function clearAnalysis(){
+  analysis = null; bestPicks = []; lastStripKey = '';
+  $('bestChips').innerHTML = ''; $('strip').style.display = 'none'; $('stripMarks').innerHTML = ''; $('batchFill').disabled = true;
+  $('bestNote').textContent = 'Scans the loaded song (offline, in your browser) for the strongest sections — chorus or drop — and suggests the top 3 starts.';
+}
+async function findBestPart(){
+  if(!audioFileRef || exporting) return;
+  const btn = $('findBest'); btn.disabled = true; $('bestNote').textContent = 'Analyzing the song… (this runs offline in your browser)';
+  try{
+    const mono = await decodeMono(audioFileRef);
+    await new Promise(r => setTimeout(r, 20));
+    const res = analyzePCM(mono, 22050, { clipLen: wantedLen() });
+    analysis = res; bestPicks = res.picks.slice();
+    renderBest();
+  }catch(err){ $('bestNote').textContent = 'Could not analyze this file: ' + (err && err.message || err); }
+  btn.disabled = !hasAudio;
+}
+function renderBest(){
+  const box = $('bestChips'); box.innerHTML = '';
+  if(!bestPicks.length){ $('bestNote').textContent = 'No clear sections found — try setting the start by hand.'; return; }
+  bestPicks.forEach((p, i) => {
+    const chip = document.createElement('span'); chip.className = 'chip'; chip.dataset.t = p.start;
+    chip.title = 'Rise at ' + fmtTimeT(p.onset) + ' · strength ' + p.score + '%. Start is snapped ' + (p.onset - p.start).toFixed(1) + 's earlier.';
+    const b1 = document.createElement('button'); b1.textContent = (i === 0 ? '★ ' : '') + '#' + p.rank + ' · ' + fmtTimeT(p.start);
+    b1.addEventListener('click', () => { if(!exporting) setClipStart(p.start, true); });
+    const b2 = document.createElement('button'); b2.className = 'plus'; b2.textContent = '＋ batch'; b2.title = 'Add this start to the batch export';
+    b2.addEventListener('click', () => addToBatch(p.start));
+    chip.appendChild(b1); chip.appendChild(b2); box.appendChild(chip);
+  });
+  $('bestNote').textContent = 'Top ' + bestPicks.length + ' sections (about ' + analysis.bpm + ' BPM). Each start sits one beat (' + analysis.beat.toFixed(2) + 's) before the rise. Click a chip to set the clip start.';
+  $('batchFill').disabled = false; $('strip').style.display = 'block'; drawStrip(); renderMarks(); lastStripKey = '';
+}
+function drawStrip(){
+  if(!analysis) return;
+  const cvs = $('stripCv'), w = Math.max(100, $('strip').clientWidth || 300), h = 34; cvs.width = w; cvs.height = h;
+  const g = cvs.getContext('2d'); g.clearRect(0, 0, w, h);
+  const pk = analysis.peaks, P = pk.length; let mx = 1e-6; for(let i=0;i<P;i++) if(pk[i] > mx) mx = pk[i];
+  g.fillStyle = 'rgba(139,143,163,0.6)';
+  for(let x=0;x<w;x++){ const a = Math.floor(x/w*P), b = Math.max(a+1, Math.floor((x+1)/w*P)); let m = 0; for(let i=a;i<b&&i<P;i++) if(pk[i] > m) m = pk[i]; const hh = Math.max(1, Math.sqrt(m/mx)*h*0.9); g.fillRect(x, (h-hh)/2, 1, hh); }
+  g.strokeStyle = 'rgba(34,211,238,0.9)'; g.lineWidth = 1.5; g.beginPath();
+  const env = analysis.env, N = env.length;
+  for(let x=0;x<w;x++){ const a = Math.floor(x/w*N), b = Math.max(a+1, Math.floor((x+1)/w*N)); let s = 0, c = 0; for(let i=a;i<b&&i<N;i++){ s += env[i]; c++; } const v = c ? s/c : 0; const y = h - 3 - Math.min(1, v)*(h-8); if(x === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+  g.stroke();
+}
+function renderMarks(){
+  const box = $('stripMarks'); box.innerHTML = ''; if(!analysis) return;
+  const dur = analysis.dur;
+  bestPicks.forEach(p => {
+    const m = document.createElement('div'); m.className = 'mark'; m.style.left = (p.start/dur*100) + '%'; m.title = '#' + p.rank + ' · ' + fmtTimeT(p.start) + ' — click to set the clip start';
+    const s = document.createElement('span'); s.textContent = p.rank; m.appendChild(s);
+    m.addEventListener('pointerdown', e => e.stopPropagation());
+    m.addEventListener('click', e => { e.stopPropagation(); if(!exporting) setClipStart(p.start, true); });
+    box.appendChild(m);
+  });
+  [1,2,3].forEach(i => {
+    const v = parseFloat($('batchStart' + i).value);
+    if($('batchOn' + i).checked && isFinite(v)){ const m = document.createElement('div'); m.className = 'bmark'; m.style.left = (v/dur*100) + '%'; const s = document.createElement('span'); s.textContent = 'B' + i; m.appendChild(s); box.appendChild(m); }
+  });
+}
+function syncStrip(){
+  // keep the highlighted clip region and chip highlight in step with the clip start (cheap; only touches the DOM when something changed)
+  if(!analysis) return;
+  const b = clipBounds(), key = b.start.toFixed(2) + '|' + b.len.toFixed(2) + '|' + [1,2,3].map(i => $('batchOn' + i).checked + ':' + $('batchStart' + i).value).join(',');
+  if(key === lastStripKey) return; lastStripKey = key;
+  const d = analysis.dur; $('stripClip').style.left = (b.start/d*100) + '%'; $('stripClip').style.width = (b.len/d*100) + '%';
+  document.querySelectorAll('#bestChips .chip').forEach(c => c.classList.toggle('on', Math.abs(parseFloat(c.dataset.t) - b.start) < 0.06));
+  renderMarks();
+}
+$('findBest').addEventListener('click', findBestPart);
+$('audFile').addEventListener('change', e => { if(exporting) return; const f = e.target.files[0]; if(!f) return; audioFileRef = f; clearAnalysis(); });
+audio.addEventListener('loadedmetadata', () => { $('findBest').disabled = false; $('batchBtn').disabled = false; });
+audio.addEventListener('error', () => { $('findBest').disabled = true; $('batchBtn').disabled = true; });
+$('strip').addEventListener('pointerdown', e => { if(!hasAudio || exporting || !analysis) return; const r = $('strip').getBoundingClientRect(); audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left)/r.width))*audio.duration; });
+window.addEventListener('resize', () => { if(analysis) drawStrip(); });
+
+/* ---------------- batch export ---------------- */
+function addToBatch(t){
+  for(let i=1;i<=3;i++){ if(!$('batchOn' + i).checked || !isFinite(parseFloat($('batchStart' + i).value))){ $('batchStart' + i).value = (+t).toFixed(1); $('batchOn' + i).checked = true; lastStripKey = ''; return; } }
+  $('batchNote').textContent = 'All 3 batch slots are in use — edit one by hand.';
+}
+document.querySelectorAll('[data-batchuse]').forEach(b => b.addEventListener('click', () => { const i = b.dataset.batchuse; $('batchStart' + i).value = clipBounds().start.toFixed(1); $('batchOn' + i).checked = true; lastStripKey = ''; }));
+$('batchFill').addEventListener('click', () => {
+  for(let i=1;i<=3;i++){ const p = bestPicks[i-1]; $('batchOn' + i).checked = !!p; $('batchStart' + i).value = p ? p.start.toFixed(1) : ''; }
+  lastStripKey = '';
+});
+['batchOn1','batchOn2','batchOn3','batchStart1','batchStart2','batchStart3'].forEach(id => $(id).addEventListener('input', () => { lastStripKey = ''; }));
+function renderBatchDone(){
+  const d = $('done'); d.style.display = 'block';
+  d.innerHTML = '✔ Batch: ' + batch.files.length + ' of ' + batch.n + ' saved<br>' + batch.files.map(f => '<b>' + f.name + '</b> (' + (f.size/1048576).toFixed(1) + ' MB) <a href="' + f.url + '" download="' + f.name + '">save again</a>').join('<br>');
+}
+async function runBatch(){
+  if(batch.active || exporting || !hasAudio) return;
+  const slots = [1,2,3].filter(i => $('batchOn' + i).checked && isFinite(parseFloat($('batchStart' + i).value))).map(i => Math.max(0, parseFloat($('batchStart' + i).value)));
+  if(slots.length < 2){ $('batchNote').textContent = 'Tick 2 or 3 clips and give each a start time (seconds).'; return; }
+  batch.files.forEach(f => URL.revokeObjectURL(f.url));
+  batch.active = true; batch.cancel = false; batch.n = slots.length; batch.files = [];
+  const savedStart = clipStart; let ok = 0;
+  $('done').style.display = 'none'; $('batchNote').textContent = 'Batch running… keep this tab open and visible.';
+  for(let k=0;k<slots.length;k++){
+    if(batch.cancel) break;
+    batch.i = k + 1; setClipStart(slots[k], false);
+    const done = new Promise(res => { exportWaiter = res; });
+    await startExport();
+    if(!exporting){ exportWaiter = null; break; }
+    const r = await done; if(r !== 'done') break; ok++;
+    await new Promise(r2 => setTimeout(r2, 400));
+  }
+  batch.active = false; exportWaiter = null; setClipStart(savedStart, false); updateClipUI();
+  $('batchNote').textContent = ok === slots.length ? 'Batch finished: ' + ok + ' clips saved.' : 'Batch stopped after ' + ok + ' of ' + slots.length + ' clips.';
+  $('progTxt').textContent = $('batchNote').textContent;
+}
+$('batchBtn').addEventListener('click', runBatch);
+Object.defineProperties(EXT, { analysis: { get: () => analysis }, bestPicks: { get: () => bestPicks } });
+Object.assign(EXT, { analyzePCM, findBestPart, runBatch, batch, drawHook, drawCta, setOverlayT: v => { forceClipT = v; }, addToBatch });
 
 /* ---------------- UI wiring ---------------- */
 document.querySelectorAll('#aspectSeg button').forEach(b => b.addEventListener('click', () => {
@@ -993,9 +1730,9 @@ $('advToggle').addEventListener('click', () => {
 });
 ['fadeOut','customLen'].forEach(id => $(id).addEventListener('input', updateClipUI));
 
-readState(); filterOK = testFilter(); setSize(); initFormats(); updateClipUI();
+readState(); filterOK = testFilter(); setSize(); initFormats(); initExtras(); updateClipUI();
 requestAnimationFrame(frame);
-window.__viz = {
+window.__viz = { ext: EXT,
   S,
   get exporting(){ return exporting; },
   get hasAudio(){ return hasAudio; },

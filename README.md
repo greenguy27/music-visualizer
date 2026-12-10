@@ -6,8 +6,8 @@ Free, in-browser tools for turning a song and a background image into a video. O
 
 ## The tools
 
-- **[Video Maker](https://greenguy27.github.io/music-visualizer/visualizer.html)** — make full music videos. Choose a 16:9 YouTube or 9:16 Shorts frame, pick a visualizer style (waveform, spectrum bars, radial spectrum, oscilloscope, or particles), add titles, and export a video of the whole song.
-- **[Social Clips](https://greenguy27.github.io/music-visualizer/visualizer-social.html)** — make vertical or short clips for YouTube Shorts, TikTok, and Reels. Set a clip range on the timeline, then export just that section.
+- **[Video Maker](https://greenguy27.github.io/music-visualizer/visualizer.html)** — make full music videos. Choose a 16:9 YouTube or 9:16 Shorts frame, pick a visualizer style (waveform, spectrum bars, radial spectrum, oscilloscope, or particles), add titles, and export a video of the whole song. New in v2: one-click style presets (plus your own saved presets), a logo/watermark layer, slow background zoom and pan, bass-reactive glitch effects (RGB split, scanlines, slice, flicker), and remembered settings.
+- **[Social Clips](https://greenguy27.github.io/music-visualizer/visualizer-social.html)** — make vertical or short clips for YouTube Shorts, TikTok, and Reels. Set a clip range on the timeline, then export just that section. New in v2: everything in the Video Maker, plus **Find best part** (suggests the 3 strongest start points), batch export of up to 3 clips in one run, animated hook text for the first few seconds, and an end card.
 
 ## How to use
 

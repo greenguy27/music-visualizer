@@ -62,6 +62,32 @@
   .warn{background:#3a2a10;border:1px solid #6b4c14;color:#ffd58a;border-radius:8px;padding:8px 10px;font-size:12px;margin-top:8px;display:none}
   .done{display:none;margin-top:8px;font-size:12px;color:var(--ok)}
   .done a{color:var(--accent2)}
+  /* ---- v2 additions ---- */
+  .mini{flex:1;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 8px;cursor:pointer;font:inherit;font-size:12px}
+  .mini:hover{border-color:var(--accent)}
+  .mini:disabled{opacity:.45;cursor:not-allowed}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+  .chip{display:inline-flex;align-items:stretch;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:12px}
+  .chip.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .chip button{background:none;border:0;color:var(--text);padding:6px 10px;cursor:pointer;font:inherit}
+  .chip button:hover{background:rgba(124,92,255,.28)}
+  .chip .plus{border-left:1px solid var(--line);color:var(--accent2);padding:6px 9px}
+  .fxline{display:flex;align-items:center;gap:8px;margin:7px 0}
+  .fxline .chk{width:112px;flex:none;display:flex;align-items:center;gap:7px;color:#c9cbd8;font-size:13px;cursor:pointer}
+  .fxline input[type=range]{flex:1;min-width:0}
+  .fxline .val{width:40px;text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;flex:none}
+  .sec .hint2{color:var(--muted);font-size:12px}
+  .sec h2 small{text-transform:none;letter-spacing:0;font-weight:400}
+  .sec hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+  .btn.sm{padding:9px;font-size:13px}
+  .strip{position:relative;height:34px;margin-bottom:3px;display:none;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:pointer}
+  .strip canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+  .strip .sclip{position:absolute;top:0;bottom:0;background:rgba(124,92,255,.22);border-left:1px solid var(--accent);border-right:1px solid var(--accent);pointer-events:none}
+  .strip .marks{position:absolute;inset:0}
+  .strip .mark{position:absolute;top:0;bottom:0;width:0;border-left:2px solid #ffd166;cursor:pointer;z-index:2}
+  .strip .mark span{position:absolute;top:1px;left:2px;background:#ffd166;color:#111;font-size:10px;font-weight:700;border-radius:3px;padding:0 4px;line-height:14px}
+  .strip .bmark{position:absolute;bottom:0;height:12px;width:0;border-left:2px dashed var(--accent2);z-index:1;pointer-events:none}
+  .strip .bmark span{position:absolute;bottom:0;left:2px;background:var(--accent2);color:#04202a;font-size:9px;font-weight:700;border-radius:3px;padding:0 3px;line-height:12px}
   @media (max-width:900px){ .app{grid-template-columns:1fr;height:auto} aside{border-left:0;border-top:1px solid var(--line)} .canvaswrap{height:60vh;flex:none} }
 </style>
 </head>
@@ -85,6 +111,15 @@
   </div>
 
   <aside>
+    <div class="sec">
+      <h2>★ Style preset</h2>
+      <select id="presetSel"></select>
+      <p class="note" id="presetNote">One click loads an alias look: colors, font, visualizer style, background motion and glitch effects. You can still tweak anything afterwards.</p>
+      <div class="row" style="gap:6px"><input type="text" id="presetName" placeholder="Name your own preset…" maxlength="40" style="flex:1;min-width:0"><button class="mini" id="presetSave" style="flex:none">Save</button><button class="mini" id="presetDel" style="flex:none" disabled>Delete</button></div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="mini" id="resetBtn" title="Back to the original look. Your saved presets are kept.">↺ Reset to defaults</button></div>
+      <p class="note">Your last settings are remembered in this browser (audio, images and the logo file are never stored).</p>
+    </div>
+
     <div class="sec">
       <h2>1 · Media</h2>
       <label class="filebtn"><span class="ico">🖼️</span><span class="name" id="imgName">Choose background image…</span><span class="hint">jpg / png</span>
@@ -128,6 +163,37 @@
       <div class="row"><label>Bar count</label><input type="range" id="bars" min="12" max="256" step="2" value="64"><span class="val" id="barsV"></span></div>
       <div class="row"><label>Line thickness</label><input type="range" id="thick" min="1" max="20" value="4"><span class="val" id="thickV"></span></div>
       <div class="row"><label>Mirror L/R</label><input type="checkbox" id="mirror" checked><span style="color:var(--muted);font-size:12px">bars &amp; radial: symmetric layout</span></div>
+    </div>
+
+    <div class="sec">
+      <h2>Background motion</h2>
+      <div class="row"><label>Ken Burns</label><input type="checkbox" id="kbOn"><span class="hint2">slow zoom &amp; pan on the background image</span></div>
+      <div class="row"><label>Speed</label><input type="range" id="kbSpeed" min="0.2" max="4" step="0.1" value="1"><span class="val" id="kbSpeedV"></span></div>
+      <div class="row"><label>Intensity</label><input type="range" id="kbInt" min="0" max="100" value="40"><span class="val" id="kbIntV"></span></div>
+    </div>
+
+    <div class="sec">
+      <h2>Glitch effects <small>(hit on the bass)</small></h2>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxSplit"> RGB split</label><input type="range" id="fxSplitI" min="0" max="100" value="50"><span class="val" id="fxSplitIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxScan"> Scanlines</label><input type="range" id="fxScanI" min="0" max="100" value="40"><span class="val" id="fxScanIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxSlice"> Slice shift</label><input type="range" id="fxSliceI" min="0" max="100" value="50"><span class="val" id="fxSliceIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxFlick"> Flicker</label><input type="range" id="fxFlickI" min="0" max="100" value="40"><span class="val" id="fxFlickIV"></span></div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="mini" id="fxTest">⚡ Test a hit</button></div>
+      <p class="note">Effects kick in on bass hits and are drawn into the picture, so they appear in exports. The title, logo and text stay clean.</p>
+    </div>
+
+    <div class="sec">
+      <h2>Logo / watermark</h2>
+      <label class="filebtn"><span class="ico">🏷️</span><span class="name" id="logoName">Choose logo image…</span><span class="hint">png (transparent)</span>
+        <input type="file" id="logoFile" accept="image/png,image/webp,image/svg+xml,image/*"></label>
+      <div class="row"><label>Show logo</label><input type="checkbox" id="logoOn" checked><button class="mini" id="logoClear" style="flex:none;margin-left:auto">Remove logo</button></div>
+      <div class="row"><label>Position</label><select id="logoPos">
+        <option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br" selected>Bottom right</option><option value="c">Center</option></select></div>
+      <div class="row"><label>Size</label><input type="range" id="logoSize" min="5" max="60" value="18"><span class="val" id="logoSizeV"></span></div>
+      <div class="row"><label>Opacity</label><input type="range" id="logoOpacity" min="10" max="100" value="90"><span class="val" id="logoOpacityV"></span></div>
+      <div class="row"><label>Margin</label><input type="range" id="logoMargin" min="0" max="15" value="4"><span class="val" id="logoMarginV"></span></div>
+      <div class="row"><label>Blend</label><select id="logoBlend"><option value="normal" selected>Normal</option><option value="screen">Screen (hides a black background)</option></select></div>
+      <p class="note" id="logoNote">Drawn into the picture, so it is burned into exports.</p>
     </div>
 
     <div class="sec">
@@ -177,7 +243,7 @@ const S = {};
 const numIds = ['darken','blur','glow','size','width','posY','sens','smooth','bars','thick','fontSize','textY'];
 const valFmt = {darken:v=>v+'%',blur:v=>v,glow:v=>v,size:v=>(+v).toFixed(2)+'×',width:v=>v+'%',posY:v=>v+'%',sens:v=>(+v).toFixed(2),
   smooth:v=>(+v).toFixed(2),bars:v=>v,thick:v=>v,fontSize:v=>v,textY:v=>v+'%'};
-function readState(){
+function readStateBase(){
   numIds.forEach(id => { S[id] = parseFloat($(id).value); const o=$(id+'V'); if(o) o.textContent = valFmt[id]($(id).value); });
   S.style = $('style').value; S.color1=$('color1').value; S.color2=$('color2').value; S.useGrad=$('useGrad').checked;
   S.mirror=$('mirror').checked; S.pulse=$('pulse').checked; S.showProg=$('showProg').checked;
@@ -203,38 +269,38 @@ function drawCover(x, image, w, h, scale){
   x.drawImage(image, (w-dw)/2, (h-dh)/2, dw, dh);
 }
 function buildBackground(){
-  bgDirty = false;
-  bgCv.width = W; bgCv.height = H;
+  bgDirty = false; const q = bgQ(); bgQLast = q; const BW = Math.round(W*q), BH = Math.round(H*q);
+  bgCv.width = BW; bgCv.height = BH;
   const b = bgCv.getContext('2d');
   if(!img){
-    const g = b.createLinearGradient(0,0,W,H); g.addColorStop(0,'#0a0b14'); g.addColorStop(1,'#1d1236');
-    b.fillStyle=g; b.fillRect(0,0,W,H);
-    const r = b.createRadialGradient(W/2,H*0.55,0,W/2,H*0.55,Math.max(W,H)*0.6);
-    r.addColorStop(0,'rgba(124,92,255,0.18)'); r.addColorStop(1,'rgba(0,0,0,0)'); b.fillStyle=r; b.fillRect(0,0,W,H);
+    const g = b.createLinearGradient(0,0,BW,BH); g.addColorStop(0,'#0a0b14'); g.addColorStop(1,'#1d1236');
+    b.fillStyle=g; b.fillRect(0,0,BW,BH);
+    const r = b.createRadialGradient(BW/2,BH*0.55,0,BW/2,BH*0.55,Math.max(BW,BH)*0.6);
+    r.addColorStop(0,'rgba(124,92,255,0.18)'); r.addColorStop(1,'rgba(0,0,0,0)'); b.fillStyle=r; b.fillRect(0,0,BW,BH);
   } else if(S.blur <= 0){
-    drawCover(b, img, W, H, 1);
+    drawCover(b, img, BW, BH, 1);
   } else {
-    const px = S.blur*U;
+    const px = S.blur*U*q;
     if(filterOK === null) filterOK = testFilter();
     if(filterOK){
-      b.filter = 'blur(' + px.toFixed(1) + 'px)'; drawCover(b, img, W, H, 1.08); b.filter = 'none';
+      b.filter = 'blur(' + px.toFixed(1) + 'px)'; drawCover(b, img, BW, BH, 1.08); b.filter = 'none';
     } else {
       // Safari fallback: repeated down-scale then up-scale (cheap blur)
       const steps = Math.max(1, Math.round(Math.log2(1 + px/2)));
-      let cur = document.createElement('canvas'); cur.width=W; cur.height=H;
-      drawCover(cur.getContext('2d'), img, W, H, 1.08);
+      let cur = document.createElement('canvas'); cur.width=BW; cur.height=BH;
+      drawCover(cur.getContext('2d'), img, BW, BH, 1.08);
       for(let i=0;i<steps;i++){
         const n = document.createElement('canvas'); n.width=Math.max(8,cur.width>>1); n.height=Math.max(8,cur.height>>1);
         const nx=n.getContext('2d'); nx.imageSmoothingQuality='high'; nx.drawImage(cur,0,0,n.width,n.height); cur=n;
       }
       for(let i=0;i<steps;i++){
-        const n = document.createElement('canvas'); n.width=Math.min(W,cur.width*2); n.height=Math.min(H,cur.height*2);
+        const n = document.createElement('canvas'); n.width=Math.min(BW,cur.width*2); n.height=Math.min(BH,cur.height*2);
         const nx=n.getContext('2d'); nx.imageSmoothingQuality='high'; nx.drawImage(cur,0,0,n.width,n.height); cur=n;
       }
       b.drawImage(cur,0,0,W,H);
     }
   }
-  if(S.darken > 0){ b.fillStyle = 'rgba(0,0,0,' + (S.darken/100) + ')'; b.fillRect(0,0,W,H); }
+  if(S.darken > 0){ b.fillStyle = 'rgba(0,0,0,' + (S.darken/100) + ')'; b.fillRect(0,0,BW,BH); }
 }
 
 function setSize(){
@@ -552,6 +618,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0.001,(now-last)/1000)); last = now;
   readState();
+  if(bgQ() !== bgQLast) bgDirty = true;
   if(bgDirty) buildBackground();
   const d = fetchData(dt);
   if(d){
@@ -563,7 +630,7 @@ function frame(now){
 
   ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.clearRect(0,0,W,H);
   const sc = S.pulse ? 1 + bassS*0.045 : 1;
-  ctx.drawImage(bgCv, W*(1-sc)/2, H*(1-sc)/2, W*sc, H*sc);
+  drawBackground(sc, dt);
 
   if(d){
     switch(S.style){
@@ -575,11 +642,13 @@ function frame(now){
       case 'particles': drawParticles(d,dt); break;
     }
   }
+  applyGlitch(dt);
   drawText();
   if(S.showProg && hasAudio && audio.duration){
     ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(0,H-6*U,W,6*U);
     ctx.fillStyle = strokeStyleX(0,W); ctx.fillRect(0,H-6*U,W*(audio.currentTime/audio.duration),6*U);
   }
+  drawLogo();
   // UI
   if(hasAudio){
     const dur = audio.duration||0;
@@ -619,7 +688,7 @@ async function startExport(){
   if(!hasAudio) return;
   const f = fmtSelected(); if(!f.mime){ setStatus('No supported video format.'); return; }
   initAudio(); await ac.resume();
-  audio.pause(); parts.length = 0;
+  audio.pause(); parts.length = 0; resetFxClocks();
   await new Promise(res => { if(audio.currentTime < 0.01) return res(); audio.addEventListener('seeked', res, {once:true}); audio.currentTime = 0; });
   const fps = parseInt($('fps').value);
   const vstream = cv.captureStream(fps);
@@ -668,6 +737,273 @@ $('exportBtn').addEventListener('click', () => { exporting ? cancelExport() : st
 document.addEventListener('visibilitychange', () => { if(exporting && document.hidden) $('warn').style.display = 'block'; });
 window.addEventListener('beforeunload', e => { if(exporting){ e.preventDefault(); e.returnValue = ''; } });
 
+/* ======== v2 additions ======== */
+/* ======================================================================
+   v2 additions shared by the Video Maker and the Social Maker:
+   style presets, remembered settings, Ken Burns motion, glitch effects, logo layer
+   ====================================================================== */
+const IS_SOCIAL = (typeof safeBox === 'function');
+const EXTRA_NUM = ['kbSpeed','kbInt','fxSplitI','fxScanI','fxSliceI','fxFlickI','logoSize','logoOpacity','logoMargin']
+  .concat(IS_SOCIAL ? ['hookDur','hookY','hookSize','ctaDur','ctaY','ctaSize'] : []);
+const EXTRA_FMT = { kbSpeed:v=>(+v).toFixed(1)+'×', kbInt:v=>v+'%', fxSplitI:v=>v+'%', fxScanI:v=>v+'%', fxSliceI:v=>v+'%', fxFlickI:v=>v+'%',
+  logoSize:v=>v+'%', logoOpacity:v=>v+'%', logoMargin:v=>v+'%', hookDur:v=>(+v).toFixed(1)+'s', hookY:v=>v+'%', hookSize:v=>v,
+  ctaDur:v=>(+v).toFixed(1)+'s', ctaY:v=>v+'%', ctaSize:v=>v };
+function readState(){
+  readStateBase();
+  EXTRA_NUM.forEach(id => { const el = $(id); S[id] = parseFloat(el.value); const o = $(id+'V'); if(o) o.textContent = EXTRA_FMT[id](el.value); });
+  ['kbOn','fxSplit','fxScan','fxSlice','fxFlick','logoOn'].forEach(id => { S[id] = $(id).checked; });
+  S.logoPos = $('logoPos').value; S.logoBlend = $('logoBlend').value;
+  if(IS_SOCIAL){
+    S.hookOn = $('hookOn').checked; S.hookText = $('hookText').value; S.hookColor = $('hookColor').value;
+    S.ctaOn = $('ctaOn').checked; S.ctaText = $('ctaText').value;
+  }
+}
+
+/* ---------------- Ken Burns background motion ---------------- */
+let kbT = 0, bgQLast = 1;
+function bgQ(){ return (S.kbOn && S.kbInt > 0) ? 1.3 : 1; }   // background is built a little oversize so the zoom stays sharp
+function drawBackground(sc, dt){
+  const q = bgQ();
+  if(q === 1){ ctx.drawImage(bgCv, W*(1-sc)/2, H*(1-sc)/2, W*sc, H*sc); return; }
+  kbT += dt * S.kbSpeed;
+  const I = S.kbInt/100;
+  const z = 1 + 0.12*I + 0.18*I*(0.5 - 0.5*Math.cos(kbT*2*Math.PI/48));
+  const maxX = (1 - 1/z)/2*W*0.9, maxY = (1 - 1/z)/2*H*0.9;
+  const px = Math.sin(kbT*2*Math.PI/67)*maxX, py = Math.sin(kbT*2*Math.PI/41 + 1.3)*maxY;
+  const sw = bgCv.width/z, sh = bgCv.height/z;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bgCv, (bgCv.width - sw)/2 + px*q, (bgCv.height - sh)/2 + py*q, sw, sh, W*(1-sc)/2, H*(1-sc)/2, W*sc, H*sc);
+}
+
+/* ---------------- Glitch effects (bass-reactive) ---------------- */
+const fx = { hit:0, flick:0, slow:0, lastHit:-1, clock:0, slices:[], sliceAge:99, copy:null, tR:null, tC:null, scanOff:0, ms:0 };
+function resetFxClocks(){ kbT = 0; fx.hit = 0; fx.flick = 0; fx.clock = 0; fx.lastHit = -1; fx.slices = []; }
+function fxCanvas(key){
+  let c = fx[key];
+  if(!c){ c = fx[key] = document.createElement('canvas'); }
+  if(c.width !== W || c.height !== H){ c.width = W; c.height = H; }
+  return c;
+}
+function triggerHit(strength){ fx.hit = Math.max(fx.hit, strength); fx.lastHit = fx.clock; fx.sliceAge = 99; if(S.fxFlick) fx.flick = 0.07 + Math.random()*0.07; }
+function applyGlitch(dt){
+  fx.clock += dt;
+  fx.slow += (bass - fx.slow) * Math.min(1, dt*4);
+  const rise = bass - fx.slow;
+  if(rise > 0.08 && bass > 0.22 && fx.clock - fx.lastHit > 0.10){
+    triggerHit(Math.min(1, 0.45 + rise*3));
+    if(S.fxFlick && Math.random() > 0.25 + 0.6*(S.fxFlickI/100)) fx.flick = 0;
+  }
+  fx.hit *= Math.exp(-dt*9);
+  if(fx.flick > 0) fx.flick -= dt;
+  if(!(S.fxSplit || S.fxScan || S.fxSlice || S.fxFlick)) return;
+  const t0 = performance.now(), hit = fx.hit;
+  // slice displacement: horizontal strips of the picture jump sideways (wraps around)
+  if(S.fxSlice && hit > 0.12){
+    const I = S.fxSliceI/100, cp = fxCanvas('copy');
+    cp.getContext('2d').drawImage(cv, 0, 0);
+    fx.sliceAge += dt;
+    if(fx.sliceAge > 0.045 || !fx.slices.length){
+      const n = Math.round(2 + I*8*hit + Math.random()*2); fx.slices = [];
+      for(let i=0;i<n;i++){
+        const h = Math.max(4, Math.round(H*(0.012 + Math.random()*0.07*(0.4 + I)))), y = Math.floor(Math.random()*(H-h));
+        const dx = (Math.random() < 0.5 ? -1 : 1) * W*(0.015 + Math.random()*0.10)*I*(0.4 + 0.6*hit);
+        fx.slices.push({ y, h, dx });
+      }
+      fx.sliceAge = 0;
+    }
+    for(const s of fx.slices){
+      ctx.drawImage(cp, 0, s.y, W, s.h, s.dx, s.y, W, s.h);
+      ctx.drawImage(cp, 0, s.y, W, s.h, s.dx > 0 ? s.dx - W : s.dx + W, s.y, W, s.h);
+    }
+  }
+  // chromatic (RGB) split: red and cyan ghosts pushed apart, stronger on hits (1:1 pixel copies, no scaling, so it stays cheap)
+  if(S.fxSplit){
+    const I = S.fxSplitI/100, a = Math.round(W*0.022*I*(0.12 + 0.88*hit));
+    if(a >= 1){
+      const tR = fxCanvas('tR'), tC = fxCanvas('tC'), gr = tR.getContext('2d'), gc = tC.getContext('2d');
+      gr.globalCompositeOperation = 'copy'; gr.drawImage(cv, 0, 0); gr.globalCompositeOperation = 'multiply'; gr.fillStyle = '#ff0000'; gr.fillRect(0, 0, W, H); gr.globalCompositeOperation = 'source-over';
+      gc.globalCompositeOperation = 'copy'; gc.drawImage(cv, 0, 0); gc.globalCompositeOperation = 'multiply'; gc.fillStyle = '#00ffff'; gc.fillRect(0, 0, W, H); gc.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.globalCompositeOperation = 'copy'; ctx.drawImage(tR, a, 0);
+      ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(tC, -a, 0);
+      ctx.restore();
+    }
+  }
+  // scanlines (+ a faint rolling bar), a bit stronger on hits
+  if(S.fxScan){
+    const I = S.fxScanI/100, lh = Math.max(3, Math.round(4*U));
+    fx.scanOff = (fx.scanOff + dt*30*U) % lh;
+    ctx.save(); ctx.globalAlpha = Math.min(0.85, I*(0.32 + 0.35*hit)); ctx.fillStyle = '#000'; ctx.beginPath();
+    const th = Math.ceil(lh/2); for(let y = fx.scanOff - lh; y < H; y += lh) ctx.rect(0, y, W, th);
+    ctx.fill(); ctx.restore();
+    const ry = ((fx.clock*0.11) % 1.25 - 0.12)*H, g = ctx.createLinearGradient(0, ry - 70*U, 0, ry + 70*U);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,' + (0.05*I + 0.07*I*hit).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, ry - 70*U, W, 140*U); ctx.restore();
+  }
+  // brief flicker: a quick bright or dark flash
+  if(S.fxFlick && fx.flick > 0){
+    const I = S.fxFlickI/100; ctx.save();
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + (0.06 + 0.22*I*Math.random()).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.12 + 0.4*I*Math.random()).toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  fx.ms = fx.ms*0.9 + (performance.now() - t0)*0.1;
+}
+
+/* ---------------- Logo / watermark layer ---------------- */
+let logoImg = null, logoUrl = null;
+$('logoFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  if(logoUrl) URL.revokeObjectURL(logoUrl);
+  logoUrl = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => { logoImg = im; $('logoName').textContent = f.name; $('logoOn').checked = true; };
+  im.onerror = () => setStatus('Could not read that logo image.');
+  im.src = logoUrl;
+});
+$('logoClear').addEventListener('click', () => { logoImg = null; $('logoFile').value = ''; $('logoName').textContent = 'Choose logo image…'; });
+function logoRect(){
+  if(!logoImg || !S.logoOn) return null;
+  const area = IS_SOCIAL ? safeBox() : { x:0, y:0, w:W, h:H };
+  const m = S.logoMargin/100*Math.min(W, H);
+  const iw = logoImg.naturalWidth || logoImg.width, ih = logoImg.naturalHeight || logoImg.height; if(!iw || !ih) return null;
+  let lw = W*S.logoSize/100, lh = lw*ih/iw;
+  const k = Math.min(1, Math.max(8, area.w - 2*m)/lw, Math.max(8, area.h - 2*m)/lh); lw *= k; lh *= k;   // never leave the safe area
+  const p = S.logoPos;
+  const x = p.indexOf('l') >= 0 ? area.x + m : p.indexOf('r') >= 0 ? area.x + area.w - m - lw : area.x + (area.w - lw)/2;
+  const y = p.indexOf('t') >= 0 ? area.y + m : p.indexOf('b') >= 0 ? area.y + area.h - m - lh : area.y + (area.h - lh)/2;
+  return { x, y, w: lw, h: lh };
+}
+function drawLogo(){
+  const r = logoRect(); if(!r) return;
+  ctx.save(); ctx.globalAlpha = S.logoOpacity/100; if(S.logoBlend === 'screen') ctx.globalCompositeOperation = 'screen';
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(logoImg, r.x, r.y, r.w, r.h); ctx.restore();
+}
+// nudge a centred text block up or down so it does not sit on top of the logo
+function avoidLogo(cx, cy, bw, bh, box){
+  const lr = logoRect(); if(!lr) return cy;
+  const ov = cx - bw/2 < lr.x + lr.w && cx + bw/2 > lr.x && cy - bh/2 < lr.y + lr.h && cy + bh/2 > lr.y;
+  if(!ov) return cy;
+  const gap = 14*U, lcy = lr.y + lr.h/2;
+  const ny = lcy > cy ? lr.y - gap - bh/2 : lr.y + lr.h + gap + bh/2;
+  return Math.max(box.y + bh/2 + 8*U, Math.min(box.y2 - bh/2 - 8*U, ny));
+}
+
+/* ---------------- Alias style presets ---------------- */
+const FONTS = { sans:'-apple-system,"Helvetica Neue",Arial,sans-serif', heavy:'"Arial Black","Helvetica Neue",Impact,sans-serif', serif:'Georgia,"Times New Roman",serif', mono:'"Courier New",Menlo,monospace', impact:'Impact,"Arial Narrow",sans-serif' };
+const FX_OFF = { fxSplit:false, fxSplitI:50, fxScan:false, fxScanI:40, fxSlice:false, fxSliceI:50, fxFlick:false, fxFlickI:40 };
+const PRESETS = [
+  { id:'chrome-mutiny', name:'Chrome Mutiny', note:'Cyberpunk industrial metal — neon cyan to magenta, Impact type, mirrored spectrum, slow Ken Burns, and RGB split / scanlines / slice shift / flicker on every bass hit.',
+    v: Object.assign({}, FX_OFF, { style:'barsMirror', color1:'#00e5ff', color2:'#ff2bd6', useGrad:true, glow:34, sens:1.35, smooth:0.7, bars:72, thick:5, mirror:true, darken:42, blur:0, pulse:true,
+      font:FONTS.impact, textColor:'#e6f4ff', kbOn:true, kbSpeed:1.2, kbInt:45, fxSplit:true, fxSplitI:55, fxScan:true, fxScanI:35, fxSlice:true, fxSliceI:45, fxFlick:true, fxFlickI:30 }) },
+  { id:'precice', name:'pREC.ice', note:'The original look: violet to cyan, clean sans type, mirrored spectrum, gentle Ken Burns, no glitch. (One name, many voices — the neutral house style.)',
+    v: Object.assign({}, FX_OFF, { style:'barsMirror', color1:'#7c5cff', color2:'#22d3ee', useGrad:true, glow:22, sens:1.2, smooth:0.78, bars:64, thick:4, mirror:true, darken:35, blur:0, pulse:true,
+      font:FONTS.sans, textColor:'#ffffff', kbOn:true, kbSpeed:0.7, kbInt:25 }) },
+  { id:'cinderwall', name:'Cinderwall', note:'Dark alt-rock / post-grunge — ember orange to crimson, heavy type, a raw waveform line, dark background, slow Ken Burns and a low fire-flicker.',
+    v: Object.assign({}, FX_OFF, { style:'wave', color1:'#ff6a1f', color2:'#b0121b', useGrad:true, glow:20, sens:1.2, smooth:0.8, bars:64, thick:5, mirror:true, darken:52, blur:0, pulse:true,
+      font:FONTS.heavy, textColor:'#efe6dc', kbOn:true, kbSpeed:0.6, kbInt:35, fxFlick:true, fxFlickI:25 }) },
+  { id:'vaultwood', name:'Vaultwood', note:'Cinematic Celtic folk-punk / gothic — lantern gold to deep plum, serif type, drifting particles like smoke and sparks, slow Ken Burns, a faint lantern flicker.',
+    v: Object.assign({}, FX_OFF, { style:'particles', color1:'#f2b24a', color2:'#7b3fa0', useGrad:true, glow:30, sens:1.2, smooth:0.8, bars:64, thick:4, mirror:true, darken:48, blur:0, pulse:true,
+      font:FONTS.serif, textColor:'#f4e7c8', kbOn:true, kbSpeed:0.5, kbInt:40, fxFlick:true, fxFlickI:22 }) }
+];
+const PRESET_KEYS = ['style','color1','color2','useGrad','glow','sens','smooth','bars','thick','mirror','darken','blur','pulse','font','textColor','kbOn','kbSpeed','kbInt',
+  'fxSplit','fxSplitI','fxScan','fxScanI','fxSlice','fxSliceI','fxFlick','fxFlickI'];
+const USER_PRESET_EXTRA = ['logoPos','logoSize','logoOpacity','logoMargin','logoBlend'];
+const SKEY = IS_SOCIAL ? 'musicViz.socialMaker.settings.v2' : 'musicViz.videoMaker.settings.v2';
+const UKEY = 'musicViz.userPresets.v2';
+function setCtl(id, v){
+  const el = $(id); if(!el) return;
+  if(el.type === 'checkbox') el.checked = !!v;
+  else {
+    if(el.tagName === 'SELECT' && ![...el.options].some(o => o.value === String(v))) return;
+    el.value = v;
+  }
+  el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true}));
+}
+function applyValues(vals){
+  Object.keys(vals).forEach(k => setCtl(k, vals[k]));
+  readState(); buildSprites(); bgDirty = true;
+}
+function snapshot(ids){ const o = {}; ids.forEach(id => { const el = $(id); if(el) o[id] = el.type === 'checkbox' ? el.checked : el.value; }); return o; }
+function loadUserPresets(){ try{ const a = JSON.parse(localStorage.getItem(UKEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function storeUserPresets(a){ try{ localStorage.setItem(UKEY, JSON.stringify(a)); return true; }catch(e){ setStatus('Could not save: this browser is blocking local storage.'); return false; } }
+function buildPresetSelect(selected){
+  const sel = $('presetSel'); sel.innerHTML = '';
+  sel.add(new Option('— Custom (no preset) —', ''));
+  const g1 = document.createElement('optgroup'); g1.label = 'Alias presets';
+  PRESETS.forEach(p => g1.appendChild(new Option(p.name, 'a:' + p.id))); sel.appendChild(g1);
+  const ups = loadUserPresets();
+  if(ups.length){ const g2 = document.createElement('optgroup'); g2.label = 'My presets'; ups.forEach(p => g2.appendChild(new Option(p.name, 'u:' + p.name))); sel.appendChild(g2); }
+  sel.value = selected || ''; if(sel.value !== (selected || '')) sel.value = '';
+  presetUi();
+}
+function presetUi(){
+  const v = $('presetSel').value; let note = 'One click loads an alias look: colors, font, visualizer style, background motion and glitch effects. You can still tweak anything afterwards.';
+  if(v.startsWith('a:')){ const p = PRESETS.find(x => 'a:' + x.id === v); if(p) note = p.note; }
+  else if(v.startsWith('u:')) note = 'Your saved preset. Applying it restores the look, motion, effects and logo placement you saved.';
+  $('presetNote').textContent = note; $('presetDel').disabled = !v.startsWith('u:');
+}
+function applyPresetByValue(v){
+  if(v.startsWith('a:')){ const p = PRESETS.find(x => 'a:' + x.id === v); if(p) applyValues(p.v); }
+  else if(v.startsWith('u:')){ const p = loadUserPresets().find(x => 'u:' + x.name === v); if(p) applyValues(p.v); }
+  presetUi();
+}
+
+/* ---------------- Remembered settings + reset ---------------- */
+const SKIP_PERSIST = new Set(['title','clipStart','clipStartNum','presetName','presetSel']);
+function persistIds(){
+  return [...document.querySelectorAll('aside input, aside select')]
+    .filter(el => el.id && el.type !== 'file' && el.type !== 'button' && !SKIP_PERSIST.has(el.id) && el.id.indexOf('batch') !== 0).map(el => el.id);
+}
+let DEFAULTS = null, saveTimer = null, restoring = false;
+function saveSettings(){
+  if(restoring || !DEFAULTS) return;
+  try{ localStorage.setItem(SKEY, JSON.stringify({ v: snapshot(persistIds()), aspect, lenPref: IS_SOCIAL ? clipLenPref : null, preset: $('presetSel').value })); }catch(e){}
+}
+function scheduleSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(saveSettings, 250); }
+function applySettingsObject(o){
+  restoring = true;
+  try{
+    if(o.aspect && o.aspect !== aspect){ const b = document.querySelector('#aspectSeg button[data-a="' + o.aspect + '"]'); if(b) b.click(); }
+    Object.keys(o.v || {}).forEach(k => setCtl(k, o.v[k]));
+    if(IS_SOCIAL && o.lenPref != null) setLenPref(o.lenPref === 'custom' ? 'custom' : parseInt(o.lenPref, 10));
+    readState(); setSize(); buildSprites(); bgDirty = true;
+  } finally { restoring = false; }
+}
+function restoreSettings(){
+  let o = null; try{ o = JSON.parse(localStorage.getItem(SKEY) || 'null'); }catch(e){}
+  if(!o) return;
+  applySettingsObject(o);
+  buildPresetSelect(o.preset || '');
+}
+function resetToDefaults(){
+  if(typeof exporting !== 'undefined' && exporting) return;
+  try{ localStorage.removeItem(SKEY); }catch(e){}
+  applySettingsObject(DEFAULTS);
+  buildPresetSelect('');
+  setStatus('Settings reset to defaults. Your saved presets were kept.');
+}
+function initExtras(){
+  buildPresetSelect('');
+  DEFAULTS = { v: snapshot(persistIds()), aspect: aspect, lenPref: IS_SOCIAL ? clipLenPref : null };
+  restoreSettings();
+  $('presetSel').addEventListener('change', () => { applyPresetByValue($('presetSel').value); scheduleSave(); });
+  $('presetSave').addEventListener('click', () => {
+    const name = $('presetName').value.trim().replace(/[<>&"]/g, '').slice(0, 40); if(!name){ $('presetName').focus(); return; }
+    const ups = loadUserPresets().filter(p => p.name !== name);
+    ups.push({ name, v: snapshot(PRESET_KEYS.concat(USER_PRESET_EXTRA)) });
+    if(storeUserPresets(ups)){ buildPresetSelect('u:' + name); $('presetName').value = ''; setStatus('Saved preset "' + name + '".'); scheduleSave(); }
+  });
+  $('presetDel').addEventListener('click', () => {
+    const v = $('presetSel').value; if(!v.startsWith('u:')) return;
+    storeUserPresets(loadUserPresets().filter(p => 'u:' + p.name !== v)); buildPresetSelect(''); scheduleSave();
+  });
+  $('resetBtn').addEventListener('click', resetToDefaults);
+  $('fxTest').addEventListener('click', () => { triggerHit(1); if(S.fxFlick) fx.flick = 0.12; });
+  document.addEventListener('input', scheduleSave); document.addEventListener('change', scheduleSave);
+  document.querySelectorAll('#aspectSeg button, #lenSeg button').forEach(b => b.addEventListener('click', scheduleSave));
+}
+const EXT = { fx, PRESETS, applyValues, applyPresetByValue, triggerHit, resetToDefaults, saveSettings, snapshot, persistIds, loadUserPresets, get logoLoaded(){ return !!logoImg; } };
+
 /* ---------------- UI wiring ---------------- */
 document.querySelectorAll('#aspectSeg button').forEach(b => b.addEventListener('click', () => {
   if(exporting) return;
@@ -683,9 +1019,9 @@ $('res').addEventListener('change', () => { readState(); setSize(); });
 ['color1','color2','useGrad'].forEach(id => $(id).addEventListener('input', () => { readState(); buildSprites(); }));
 $('useGrad').addEventListener('change', () => { $('color2').style.opacity = $('useGrad').checked ? 1 : .3; });
 
-readState(); filterOK = testFilter(); setSize(); initFormats();
+readState(); filterOK = testFilter(); setSize(); initFormats(); initExtras();
 requestAnimationFrame(frame);
-window.__viz = { S, get exporting(){return exporting;}, get hasAudio(){return hasAudio;} };
+window.__viz = { ext: EXT, S, get exporting(){return exporting;}, get hasAudio(){return hasAudio;} };
 })();
 </script>
 </body>
