@@ -1,0 +1,21 @@
+import { launch, openPage, FIX } from './v2-lib.mjs';
+const browser = await launch();
+const { page, errors } = await openPage(browser, 'visualizer.html', { w: 1500, h: 900 });
+await page.setInputFiles('#imgFile', FIX + '/bg-16x9.png');
+await page.setInputFiles('#audFile', FIX + '/test-tone.wav');
+await page.waitForFunction(() => window.__viz.hasAudio, null, { timeout: 15000 });
+await page.setInputFiles('#logoFile', FIX + '/logo.png');
+await page.selectOption('#res', '1');
+await page.click('#playBtn'); await page.waitForTimeout(500);
+const setv = (id, v) => page.evaluate(([id, v]) => { const el = document.getElementById(id); if(el.type === 'checkbox') el.checked = v; else el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }, [id, v]);
+const perf = () => page.evaluate(async () => { const sk = document.getElementById('seek'); sk.value = 50; sk.dispatchEvent(new Event('input', {bubbles:true})); if(document.getElementById('playBtn').textContent === '▶') document.getElementById('playBtn').click(); await new Promise(r => setTimeout(r, 200)); let n = 0; const t0 = performance.now(); await new Promise(res => { const f = (t) => { n++; if(t - t0 < 2500) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); return +(n/((performance.now()-t0)/1000)).toFixed(1); });
+await page.selectOption('#presetSel', 'a:precice');
+for(const id of ['kbOn']) await setv(id, false);
+console.log('baseline (no KB, no fx)', await perf());
+await setv('kbOn', true); console.log('+ Ken Burns', await perf()); await setv('kbOn', false);
+await setv('glow', 34); console.log('glow 34', await perf()); await setv('glow', 22);
+await setv('logoOn', false); console.log('logo off', await perf()); await setv('logoOn', true);
+for(const id of ['fxSplit','fxScan','fxSlice','fxFlick']){ await setv(id, true); console.log('+ ' + id, await perf()); await setv(id, false); }
+for(const id of ['fxSplit','fxScan','fxSlice','fxFlick']) await setv(id, true);
+console.log('all fx on', await perf());
+await browser.close();

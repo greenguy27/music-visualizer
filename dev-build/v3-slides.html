@@ -1,0 +1,14 @@
+      <div id="slideBox">
+        <label class="filebtn"><span class="ico">＋</span><span class="name">Add images</span><span class="hint">builds a slideshow</span>
+          <input type="file" id="slideAdd" accept="image/*" multiple></label>
+        <div id="slideList"></div>
+        <div class="row"><label>Timing</label><select id="slideMode">
+          <option value="even" selected>Even split</option>
+          <option value="duration">Per image</option>
+          <option value="beats">On beats</option>
+          <option value="hits">On strong hits</option>
+        </select></div>
+        <div class="row"><label>Each image</label><input type="range" id="slideDur" min="1" max="30" step="0.5" value="5"><span class="val" id="slideDurV"></span></div>
+        <div class="row"><label>Crossfade</label><input type="range" id="slideFade" min="0" max="3" step="0.1" value="0.8"><span class="val" id="slideFadeV"></span></div>
+        <p class="note" id="slideNote">One image behaves exactly as before. Choose several, or use Add images, to crossfade a slideshow. Ken Burns still moves each picture.</p>
+      </div>
