@@ -17,9 +17,16 @@
       <textarea id="lyricsBox" class="lyrics" spellcheck="false" placeholder="[00:00.00] First line&#10;[00:04.00] Next line&#10;Or one plain line per row, then tap to time"></textarea>
       <label class="filebtn"><span class="ico">📄</span><span class="name" id="lyricsFileName">Import a .lrc file…</span><span class="hint">.lrc</span>
         <input type="file" id="lyricsFile" accept=".lrc,text/plain,.txt"></label>
-      <div class="row"><label>Tap timing</label><input type="checkbox" id="lyricsTapOn"><span class="hint2">while this is on, press T to stamp</span></div>
-      <div class="row" style="gap:6px"><button class="mini" id="lyricsTap" type="button">Stamp next line</button><button class="mini" id="lyricsTapReset" type="button">Restart</button></div>
-      <p class="note" id="lyricsTapNote">One line per row. A line can start with [mm:ss.xx]. Play the song and press T, or Stamp next line, as each line begins.</p>
+      <div class="row"><label>Tap timing</label><input type="checkbox" id="lyricsTapOn"><span class="hint2">press T to stamp (not while typing)</span></div>
+      <div id="lyricNext" class="lyricnext">Next line to stamp: paste lyrics, then play from the clip start.</div>
+      <div id="lyricLines" class="lyriclines"></div>
+      <div class="row" style="gap:6px"><button class="mini" id="lyricsTap" type="button">Stamp next line</button><button class="mini" id="lyricsUndo" type="button">Undo last stamp</button></div>
+      <div class="row" style="gap:6px"><button class="mini" id="lyricsRestart" type="button">Restart stamping from line 1</button></div>
+      <div class="row"><label>Shift all</label><input type="number" id="lyricsShift" step="0.1" value="0"><button class="mini" id="lyricsShiftApply" type="button" style="flex:none">Apply</button></div>
+      <div class="row" style="gap:6px"><button class="mini" id="lyricsNudgeAllM" type="button">All −0.1s</button><button class="mini" id="lyricsNudgeAllP" type="button">All +0.1s</button></div>
+      <div class="row" style="gap:6px"><button class="mini" id="lyricsSort" type="button">Sort by time</button><button class="mini" id="lyricsRestamp" type="button">Re-stamp</button></div>
+      <p class="note lyricwarn" id="lyricWarn"></p>
+      <p class="note" id="lyricsTapNote">One line per row. Times are song times, so a clip that starts at 2:27 still lines up. Play from the clip start (that begins again at line 1), click a line to choose it, then press T or Stamp next line. U undoes the last stamp. Each line can nudge ±0.1s.</p>
       <div class="row"><label>Position</label><input type="range" id="lyricsY" min="8" max="92" value="76"><span class="val" id="lyricsYV"></span></div>
       <div class="row"><label>Size</label><input type="range" id="lyricsSize" min="18" max="120" value="42"><span class="val" id="lyricsSizeV"></span></div>
       <div class="row"><label>Font</label><select id="lyricsFont">

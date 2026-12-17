@@ -29,6 +29,7 @@ function build(kind){
   s = rep(s, 'bars &amp; radial: symmetric layout</span></div>\n    </div>', 'bars &amp; radial: symmetric layout</span></div>\n' + rd('v3-lights.html') + '    </div>', 1, 'lights row');
   s = s.replace(/    <div class="sec">\n      <h2>\d · Export/, m => (social ? rd('social-sections.html') : '') + m);
   if(social){
+    s = rep(s, 'function updateClipUI(){\n  const b = clipBounds();', 'function updateClipUI(){\n  if(typeof updateLyricUI === "function") updateLyricUI();\n  const b = clipBounds();', 1, 'lyric warn on clip change');
     s = rep(s, '      <p class="note" id="clipNote">', rd('social-clip.html') + '      <p class="note" id="clipNote">', 1, 'clipNote');
     s = rep(s, '        <div class="timeline" id="timeline"', rd('social-strip.html') + '        <div class="timeline" id="timeline"', 1, 'timeline');
   }
@@ -66,6 +67,7 @@ function build(kind){
   if(social) s = rep(s, '  drawSafeZones();\n\n  if(hasAudio){', '  drawLogo();\n  drawV3Layers();\n  drawSafeZones();\n\n  if(hasAudio){', 1, 'safe zones');
   else s = rep(s, '  // UI\n  if(hasAudio){', '  drawLogo();\n  drawV3Layers();\n  // UI\n  if(hasAudio){', 1, 'UI');
   s = rep(s, 'audio.pause(); parts.length = 0;', 'audio.pause(); parts.length = 0; resetFxClocks();', 1, 'export start');
+  s = rep(s, 'const vstream = cv.captureStream(fps);', 'const vstream = cv.captureStream(fps);\n  captureTrack = vstream.getVideoTracks()[0];', 1, 'capture track');
   s = rep(s, 'setSize(); initFormats();', 'setSize(); initFormats(); initExtras();', 1, 'init');
   s = rep(s, 'window.__viz = {', 'window.__viz = { ext: EXT,', 1, '__viz');
   if(social){

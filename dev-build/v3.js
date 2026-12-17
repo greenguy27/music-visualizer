@@ -12,6 +12,13 @@ let lightsT = 0;
 let beatState = { index:0, hold:0, fading:0, from:0, to:0, lastBass:0 };
 let coverImg = null, coverUrl = null;
 let lyricSrc = '', lyricLines = [], tapIndex = 0;
+let captureTrack = null;
+let writingLyrics = false;
+let lyricLineCount = 0;
+let lyricFirst = '';
+let stampResetOnInput = false;
+const stampUndo = [];
+let capLayer = null;
 const bulbSprites = Object.create(null);
 
 function readStateV3(){
@@ -607,9 +614,16 @@ function formatTs(t){
 function formatLyrics(lines){
   return lines.map(l => (l.t == null || !isFinite(l.t)) ? l.text : '[' + formatTs(l.t) + '] ' + l.text).join('\n');
 }
-function captionClock(){
+function songTime(){
+  // One clock for preview, export, and stamping. forceClipT is clip-relative
+  // (used to freeze a frame); audio.currentTime is the song position.
   if(typeof forceClipT !== 'undefined' && forceClipT != null && typeof clipBounds === 'function') return clipBounds().start + forceClipT;
   if(hasAudio && isFinite(audio.currentTime)) return audio.currentTime;
+  return 0;
+}
+function captionClock(){ return songTime(); }
+function clipOrigin(){
+  if(typeof clipBounds === 'function') return clipBounds().start || 0;
   return 0;
 }
 function currentLyricLines(){
@@ -680,50 +694,179 @@ function drawCaptions(){
   });
   if(rect.y < area.y) { cy += area.y - rect.y; rect.y = area.y; }
   if(rect.y + rect.h > area.y2){ cy -= (rect.y + rect.h - area.y2); rect.y = area.y2 - rect.h; }
-  ctx.globalAlpha = cap.alpha;
+  ctx.restore();
+  // Paint the caption into its own bitmap, then blit it. A plain image copy
+  // is what the export recorder reliably keeps; shadowBlur on the live canvas is not.
+  const pw = Math.max(2, Math.ceil(rect.w));
+  const ph = Math.max(2, Math.ceil(rect.h));
+  if(!capLayer) capLayer = document.createElement('canvas');
+  if(capLayer.width !== pw || capLayer.height !== ph){ capLayer.width = pw; capLayer.height = ph; }
+  const lx = capLayer.getContext('2d');
+  lx.setTransform(1,0,0,1,0,0);
+  lx.clearRect(0, 0, pw, ph);
+  lx.globalAlpha = 1;
   if(S.lyricsBackdrop !== 'shadow'){
-    ctx.fillStyle = 'rgba(16,10,6,0.58)';
-    roundRect(rect.x, rect.y, rect.w, rect.h, Math.min(rect.h / 2, 14 * U));
-    ctx.fill();
+    lx.fillStyle = 'rgba(16,10,6,0.72)';
+    lx.beginPath();
+    const rad = Math.min(ph / 2, 14 * U);
+    lx.moveTo(rad, 0); lx.arcTo(pw, 0, pw, ph, rad); lx.arcTo(pw, ph, 0, ph, rad); lx.arcTo(0, ph, 0, 0, rad); lx.arcTo(0, 0, pw, 0, rad); lx.closePath();
+    lx.fill();
   }
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = S.lyricsColor || '#fff4e0';
-  ctx.shadowColor = 'rgba(0,0,0,0.88)';
-  ctx.shadowBlur = 12 * U;
-  ctx.shadowOffsetY = 1.5 * U;
-  lines.forEach((l, i) => ctx.fillText(l, area.cx, cy + (i - (lines.length - 1) / 2) * lh));
+  lx.font = '600 ' + fs + 'px ' + font;
+  lx.textAlign = 'center'; lx.textBaseline = 'middle';
+  lx.lineJoin = 'round';
+  const y0 = (cy - rect.y);
+  lines.forEach((l, i) => {
+    const yy = y0 + (i - (lines.length - 1) / 2) * lh;
+    lx.lineWidth = Math.max(3, fs * 0.14);
+    lx.strokeStyle = 'rgba(0,0,0,0.88)';
+    lx.strokeText(l, pw / 2, yy);
+    lx.fillStyle = S.lyricsColor || '#fff4e0';
+    lx.fillText(l, pw / 2, yy);
+  });
+  ctx.save();
+  ctx.globalAlpha = cap.alpha;
+  ctx.drawImage(capLayer, rect.x, rect.y, pw, ph);
   ctx.restore();
 }
-function updateTapNote(){
-  const el = $('lyricsTapNote'); if(!el) return;
-  const lines = parseLyrics($('lyricsBox').value).lines;
-  if(!lines.length){
-    el.textContent = 'One line per row. A line can start with [mm:ss.xx]. You can also import a .lrc file.';
-    return;
+function lyricSourceLines(){
+  return parseLyrics($('lyricsBox') ? $('lyricsBox').value : '').lines;
+}
+function writeLines(lines, keepIndex){
+  writingLyrics = true;
+  lyricSrc = '';
+  const text = formatLyrics(lines);
+  $('lyricsBox').value = text;
+  lyricFirst = lines[0] ? lines[0].text : '';
+  lyricLineCount = lines.length;
+  $('lyricsBox').dispatchEvent(new Event('input', { bubbles: true }));
+  writingLyrics = false;
+  if(!keepIndex){ /* index managed by the caller */ }
+  updateLyricUI();
+}
+function pushUndo(){
+  if(!$('lyricsBox')) return;
+  stampUndo.push({ text: $('lyricsBox').value, index: tapIndex });
+  if(stampUndo.length > 40) stampUndo.shift();
+}
+function restartStamp(){
+  tapIndex = 0;
+  updateLyricUI();
+}
+function updateLyricUI(){
+  const lines = lyricSourceLines();
+  if(tapIndex < 0) tapIndex = 0;
+  if(lines.length && tapIndex > lines.length) tapIndex = lines.length;
+  const nextEl = $('lyricNext');
+  if(nextEl){
+    if(!lines.length) nextEl.innerHTML = 'Next line to stamp: paste lyrics, then play from the clip start.';
+    else if(tapIndex >= lines.length) nextEl.innerHTML = 'Next line to stamp: <b>all ' + lines.length + ' lines are stamped.</b> Restart to begin again at line 1.';
+    else nextEl.innerHTML = 'Next line to stamp: <b>line ' + (tapIndex + 1) + '</b> — ' + (lines[tapIndex].text || '').replace(/[<>&]/g, '');
   }
-  if(tapIndex >= lines.length){
-    el.textContent = 'All ' + lines.length + ' lines are stamped. Restart to time them again from the top.';
-    return;
+  const box = $('lyricLines');
+  if(box){
+    box.innerHTML = '';
+    lines.forEach((l, i) => {
+      const row = document.createElement('div');
+      row.className = 'lyricrow' + (i === tapIndex ? ' on' : '');
+      row.dataset.i = String(i);
+      const pick = document.createElement('button');
+      pick.type = 'button'; pick.className = 'lyricpick';
+      const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = l.t == null ? '—:—' : formatTs(l.t);
+      pick.appendChild(tm);
+      pick.appendChild(document.createTextNode(l.text || ''));
+      row.appendChild(pick);
+      [-0.1, 0.1].forEach(d => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'mini nudge'; b.dataset.nudge = String(d); b.dataset.i = String(i);
+        b.textContent = (d < 0 ? '−' : '+') + '0.1';
+        b.disabled = l.t == null;
+        b.title = 'Nudge this line ' + (d < 0 ? 'earlier' : 'later') + ' by 0.1 seconds';
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+    });
   }
-  const next = lines[tapIndex];
-  el.textContent = 'Next stamp is line ' + (tapIndex + 1) + ' of ' + lines.length + ': ' + (next.text || '').slice(0, 60) + '. Play, then press T or Stamp next line.';
+  const warn = $('lyricWarn');
+  if(warn){
+    const notes = [];
+    let prev = null, messy = false;
+    lines.forEach(l => {
+      if(l.t == null) return;
+      if(prev != null && l.t + 0.001 < prev) messy = true;
+      prev = l.t;
+    });
+    if(messy) notes.push('These times are out of order. Sort by time, or Re-stamp and tap them from the top.');
+    if(typeof clipBounds === 'function' && hasAudio){
+      const b = clipBounds();
+      const timed = lines.filter(l => l.t != null && isFinite(l.t));
+      if(timed.length && timed.every(l => l.t < b.start - 0.05 || l.t >= b.end - 0.02)){
+        notes.push('Your lyric times are before or after this clip (' + formatTs(b.start) + '–' + formatTs(b.end) + ').');
+      }
+    }
+    warn.textContent = notes.join(' ');
+  }
+  const note = $('lyricsTapNote');
+  if(note && !lines.length) note.textContent = 'One line per row. A line can start with [mm:ss.xx]. You can also import a .lrc file.';
+}
+function undoStamp(){
+  const prev = stampUndo.pop();
+  if(!prev || !$('lyricsBox')) return;
+  tapIndex = prev.index;
+  writingLyrics = true;
+  lyricSrc = '';
+  $('lyricsBox').value = prev.text;
+  $('lyricsBox').dispatchEvent(new Event('input', { bubbles: true }));
+  writingLyrics = false;
+  updateLyricUI();
+}
+function nudgeLine(i, delta){
+  const lines = lyricSourceLines();
+  const line = lines[i];
+  if(!line || line.t == null) return;
+  pushUndo();
+  line.t = Math.max(0, Math.round((line.t + delta) * 100) / 100);
+  writeLines(lines);
+}
+function shiftAll(delta){
+  const lines = lyricSourceLines();
+  if(!lines.some(l => l.t != null)) return;
+  pushUndo();
+  lines.forEach(l => { if(l.t != null) l.t = Math.max(0, Math.round((l.t + delta) * 100) / 100); });
+  writeLines(lines);
+}
+function sortLinesByTime(){
+  const lines = lyricSourceLines();
+  pushUndo();
+  const timed = lines.filter(l => l.t != null).sort((a, b) => a.t - b.t);
+  const open = lines.filter(l => l.t == null);
+  tapIndex = 0;
+  writeLines(timed.concat(open));
+}
+function clearStamps(){
+  const lines = lyricSourceLines();
+  pushUndo();
+  lines.forEach(l => { l.t = null; });
+  tapIndex = 0;
+  writeLines(lines);
 }
 function stampNextLine(){
-  const parsed = parseLyrics($('lyricsBox').value);
-  const lines = parsed.lines;
-  if(!lines.length){ $('lyricsBox').focus(); return; }
+  const lines = lyricSourceLines();
+  if(!lines.length){ if($('lyricsBox')) $('lyricsBox').focus(); return; }
   if(tapIndex >= lines.length) tapIndex = 0;
-  const t = Math.round(captionClock() * 100) / 100;
-  lines[tapIndex].t = t;
+  if(tapIndex < 0) tapIndex = 0;
+  pushUndo();
+  const t = Math.round(songTime() * 100) / 100;
+  lines[tapIndex].t = Math.max(0, t);
   tapIndex++;
-  lyricSrc = '';
-  $('lyricsBox').value = formatLyrics(lines);
-  $('lyricsBox').dispatchEvent(new Event('input', { bubbles: true }));
-  updateTapNote();
+  writeLines(lines);
 }
 function drawV3Layers(){
   drawCoverCard();
   drawCaptions();
+  if(typeof exporting !== 'undefined' && exporting && captureTrack){
+    try{ captureTrack.requestFrame(); }catch(e){}
+  }
 }
 
 function initV3(){
@@ -774,28 +917,86 @@ function initV3(){
       $('lyricsBox').value = parsed.lines.length ? formatLyrics(parsed.lines) : String(reader.result || '');
       lyricSrc = '';
       tapIndex = 0;
+      lyricFirst = parsed.lines[0] ? parsed.lines[0].text : '';
+      lyricLineCount = parsed.lines.length;
       $('lyricsFileName').textContent = f.name;
       $('lyricsOn').checked = true;
+      writingLyrics = true;
       $('lyricsBox').dispatchEvent(new Event('input', { bubbles: true }));
+      writingLyrics = false;
       $('lyricsOn').dispatchEvent(new Event('change', { bubbles: true }));
-      updateTapNote();
+      updateLyricUI();
     };
     reader.onerror = () => setStatus('Could not read that lyrics file.');
     reader.readAsText(f);
   });
   if($('lyricsTap')) $('lyricsTap').addEventListener('click', stampNextLine);
-  if($('lyricsTapReset')) $('lyricsTapReset').addEventListener('click', () => { tapIndex = 0; updateTapNote(); });
-  if($('lyricsBox')) $('lyricsBox').addEventListener('input', () => { lyricSrc = ''; updateTapNote(); });
+  if($('lyricsRestart')) $('lyricsRestart').addEventListener('click', restartStamp);
+  if($('lyricsUndo')) $('lyricsUndo').addEventListener('click', undoStamp);
+  if($('lyricsSort')) $('lyricsSort').addEventListener('click', sortLinesByTime);
+  if($('lyricsRestamp')) $('lyricsRestamp').addEventListener('click', clearStamps);
+  if($('lyricsShiftApply')) $('lyricsShiftApply').addEventListener('click', () => {
+    const d = parseFloat($('lyricsShift').value);
+    if(!isFinite(d) || Math.abs(d) < 0.001) return;
+    shiftAll(d);
+    $('lyricsShift').value = '0';
+  });
+  if($('lyricsNudgeAllM')) $('lyricsNudgeAllM').addEventListener('click', () => shiftAll(-0.1));
+  if($('lyricsNudgeAllP')) $('lyricsNudgeAllP').addEventListener('click', () => shiftAll(0.1));
+  const lineBox = $('lyricLines');
+  if(lineBox) lineBox.addEventListener('click', e => {
+    const nudge = e.target.closest('[data-nudge]');
+    if(nudge){ nudgeLine(+nudge.dataset.i, parseFloat(nudge.dataset.nudge)); return; }
+    const row = e.target.closest('.lyricrow');
+    if(!row || row.dataset.i == null) return;
+    tapIndex = +row.dataset.i;
+    updateLyricUI();
+  });
+  if($('lyricsBox')){
+    $('lyricsBox').addEventListener('paste', () => { stampResetOnInput = true; });
+    $('lyricsBox').addEventListener('input', () => {
+      lyricSrc = '';
+      if(!writingLyrics){
+        const lines = lyricSourceLines();
+        const first = lines[0] ? lines[0].text : '';
+        if(stampResetOnInput || lines.length !== lyricLineCount || first !== lyricFirst) tapIndex = 0;
+        if(stampResetOnInput){
+          $('lyricsOn').checked = true;
+          $('lyricsOn').dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        lyricLineCount = lines.length;
+        lyricFirst = first;
+        stampResetOnInput = false;
+      }
+      updateLyricUI();
+    });
+  }
+  ['clipStart','clipStartNum','customLen'].forEach(id => { const el = $(id); if(el) el.addEventListener('input', updateLyricUI); });
+  audio.addEventListener('play', () => {
+    if(!hasAudio) return;
+    if(Math.abs((audio.currentTime || 0) - clipOrigin()) < 0.35) restartStamp();
+  });
+  function typingTarget(e){
+    const nodes = [e.target, document.activeElement];
+    return nodes.some(n => n && (n.isContentEditable || /INPUT|SELECT|TEXTAREA/.test(n.tagName || '')));
+  }
   document.addEventListener('keydown', e => {
-    if(e.code !== 'KeyT' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if(e.repeat) return;
+    if((e.code === 'KeyZ' && (e.metaKey || e.ctrlKey) && !e.altKey) || e.code === 'KeyU'){
+      if(typingTarget(e)) return;
+      if(e.code === 'KeyU' && (e.metaKey || e.ctrlKey || e.altKey)) return;
+      e.preventDefault();
+      undoStamp();
+      return;
+    }
+    if(e.code !== 'KeyT' || e.metaKey || e.ctrlKey || e.altKey) return;
     if(!S.lyricsTapOn) return;
-    const tag = document.activeElement && document.activeElement.tagName;
-    if(tag && /INPUT|SELECT|TEXTAREA/.test(tag)) return;
+    if(typingTarget(e)) return;
     e.preventDefault();
     stampNextLine();
   });
   renderSlideList();
-  updateTapNote();
+  updateLyricUI();
 }
 
 Object.assign(EXT, {
@@ -810,6 +1011,9 @@ Object.assign(EXT, {
   parseLyrics,
   formatLyrics,
   stampNextLine,
+  restartStamp,
+  undoStamp,
+  songTime,
   activeCaption,
   captionClock,
   coverRect,
