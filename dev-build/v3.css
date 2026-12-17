@@ -3,3 +3,13 @@
   .slideitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text)}
   textarea.lyrics{width:100%;min-height:96px;resize:vertical;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.45 ui-monospace,"Courier New",Menlo,monospace}
   textarea.lyrics:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+  .lyricnext{background:#2a2418;border:1px solid #f2b24a;color:#fff4e0;border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0;line-height:1.35}
+  .lyricnext b{color:#fff}
+  .lyriclines{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:6px 0}
+  .lyricrow{display:flex;gap:4px;align-items:stretch;border-bottom:1px solid var(--line)}
+  .lyricrow:last-child{border-bottom:0}
+  .lyricrow.on{background:rgba(242,178,74,.2)}
+  .lyricpick{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--text);font:12px/1.35 inherit;cursor:pointer;padding:6px 8px}
+  .lyricpick .tm{display:inline-block;min-width:62px;color:#f2b24a;font-variant-numeric:tabular-nums;margin-right:6px}
+  .lyricrow .nudge{flex:none;width:42px;padding:4px 0}
+  .lyricwarn{color:#ffd58a}

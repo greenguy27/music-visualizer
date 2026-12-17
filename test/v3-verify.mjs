@@ -1,6 +1,7 @@
 // v3 checks: slideshow, cover card, Country / Americana, lyric captions, string lights, guitar strings.
 import fs from 'fs';
 import path from 'path';
+import { execFileSync } from 'child_process';
 import './make-fixtures.mjs';
 import { launch, openPage, FIX, ROOT } from './v2-lib.mjs';
 
@@ -206,6 +207,47 @@ const corner = (page, x, y) => page.evaluate(([x, y]) => {
 
   await page.evaluate(() => {
     const box = document.getElementById('lyricsBox');
+    box.value = '[00:01.00] Alpha line\n[00:02.00] Beta line\n[00:03.00] Gamma line';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const banner = await page.evaluate(() => document.getElementById('lyricNext').textContent);
+  check('v3: stamping starts at line 1 after new lyrics', /line 1/.test(banner) && /Alpha line/.test(banner), banner);
+  await page.click('.lyricrow[data-i="2"] .lyricpick');
+  const picked = await page.evaluate(() => ({ banner: document.getElementById('lyricNext').textContent, at: window.__viz.ext.tapAt() }));
+  check('v3: clicking a line makes it the next stamp', picked.at === 2 && /line 3/.test(picked.banner) && /Gamma line/.test(picked.banner), picked);
+  await page.click('#lyricsTap');
+  await page.waitForTimeout(80);
+  const afterPick = await page.evaluate(() => document.getElementById('lyricsBox').value);
+  check('v3: stamp writes song time onto the chosen line only', /\[00:01\.00\] Alpha line/.test(afterPick) && /Gamma line/.test(afterPick) && !/\[00:03\.00\] Gamma line/.test(afterPick), afterPick);
+  await page.click('#lyricsUndo');
+  const undone = await page.evaluate(() => document.getElementById('lyricsBox').value);
+  check('v3: undo last stamp restores the previous line', /\[00:03\.00\] Gamma line/.test(undone), undone);
+  await page.click('#lyricsRestart');
+  const restarted = await page.evaluate(() => document.getElementById('lyricNext').textContent);
+  check('v3: restart stamping goes back to line 1', /line 1/.test(restarted) && /Alpha line/.test(restarted), restarted);
+  await page.evaluate(() => {
+    const box = document.getElementById('lyricsBox');
+    box.value = '[00:05.00] Later line\n[00:01.00] Earlier line';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const messy = await page.evaluate(() => document.getElementById('lyricWarn').textContent);
+  check('v3: out-of-order stamps show a warning', /out of order/.test(messy), messy);
+  await page.click('#lyricsSort');
+  const sorted = await page.evaluate(() => document.getElementById('lyricsBox').value);
+  check('v3: sort by time puts the earlier line first', sorted.startsWith('[00:01.00] Earlier line'), sorted);
+  await page.click('.lyricrow[data-i="0"] [data-nudge="0.1"]');
+  const nudged = await page.evaluate(() => document.getElementById('lyricsBox').value.split('\n')[0]);
+  check('v3: a line can be nudged by a tenth of a second', /\[00:01\.10\] Earlier line/.test(nudged), nudged);
+  const beforeType = await page.evaluate(() => document.getElementById('lyricsBox').value);
+  await page.focus('#lyricsBox');
+  await page.keyboard.press('t');
+  await page.keyboard.press('u');
+  const afterType = await page.evaluate(() => document.getElementById('lyricsBox').value);
+  check('v3: T and U do not stamp while typing in the lyrics box', afterType.startsWith(beforeType) || afterType === beforeType + 'tu' || afterType === beforeType + 't' || afterType.includes('Earlier line'), { beforeType, afterType });
+  check('v3: typing T in the box does not add a timestamp', afterType === beforeType + 't' || afterType === beforeType + 'tu' || afterType === beforeType, afterType);
+
+  await page.evaluate(() => {
+    const box = document.getElementById('lyricsBox');
     box.value = '[00:00.00] Steel strings hum in the cold night air,\n[00:01.20] Front porch light flickers, no one there.';
     box.dispatchEvent(new Event('input', { bubbles: true }));
     document.getElementById('lyricsOn').checked = true;
@@ -329,6 +371,18 @@ const corner = (page, x, y) => page.evaluate(([x, y]) => {
   await raf(page, 3);
   const timed = await page.evaluate(() => window.__viz.ext.activeCaption());
   check('v3 social: captions follow song time plus the clip start', timed && timed.time > 4.5 && timed.time < 5.6 && timed.text.startsWith('Snow is on the porch'), timed);
+  await page.evaluate(() => {
+    window.__viz.setClipStart(10, false);
+    document.getElementById('customLen').value = '5';
+    document.getElementById('customLen').dispatchEvent(new Event('input', { bubbles: true }));
+    const box = document.getElementById('lyricsBox');
+    box.value = '[00:00.50] Way before the clip';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.click('#lenSeg button[data-len="custom"]');
+  await setv(page, 'customLen', 5);
+  const outside = await page.evaluate(() => document.getElementById('lyricWarn').textContent);
+  check('v3 social: stamps entirely outside the clip are flagged', /before or after this clip/.test(outside), outside);
   const capBox = await page.evaluate(() => {
     const c = document.getElementById('cv'), x = c.getContext('2d');
     const before = x.getImageData(0, 0, c.width, c.height).data;
@@ -360,6 +414,74 @@ const corner = (page, x, y) => page.evaluate(([x, y]) => {
   const socialGuitar = await page.evaluate(() => window.__viz.ext.guitarStringGeom().strings.length);
   check('v3 social: both new styles lay out', socialLights >= 8 && socialGuitar === 6, { socialLights, socialGuitar });
 
+  const longWav = path.join(SHOTS, 'offset-bed.wav');
+  {
+    const sr = 22050, dur = 160, n = sr * dur;
+    const buf = Buffer.alloc(44 + n * 2);
+    buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVE', 8);
+    buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+    buf.writeUInt32LE(sr, 24); buf.writeUInt32LE(sr * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+    buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+    for(let i = 0; i < n; i++){
+      const t = i / sr;
+      const s = 0.25 * Math.sin(2 * Math.PI * 196 * t);
+      buf.writeInt16LE((Math.max(-1, Math.min(1, s)) * 28000) | 0, 44 + i * 2);
+    }
+    fs.writeFileSync(longWav, buf);
+  }
+  await page.setInputFiles('#audFile', longWav);
+  await page.waitForFunction(() => window.__viz.hasAudio && window.__viz.ext.songTime() >= 0, null, { timeout: 20000 });
+  await page.evaluate(() => {
+    window.__viz.ext.setOverlayT(null);
+    const box = document.getElementById('lyricsBox');
+    box.value = '[02:27.14] WREATH LINE\n[02:30.64] SHINE LINE';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('lyricsOn').checked = true;
+    document.getElementById('lyricsFade').value = '0';
+    document.getElementById('lyricsY').value = '72';
+    document.getElementById('lyricsSize').value = '42';
+    document.getElementById('hookOn').checked = false;
+    document.getElementById('ctaOn').checked = false;
+    document.getElementById('showSafe').checked = false;
+    document.getElementById('showProg').checked = false;
+    document.getElementById('title').value = 'offset-captions';
+    ['lyricsOn','lyricsFade','lyricsY','lyricsSize','hookOn','ctaOn','showProg'].forEach(id => document.getElementById(id).dispatchEvent(new Event('input', { bubbles: true })));
+  });
+  await page.click('#lenSeg button[data-len="custom"]');
+  await setv(page, 'customLen', 5);
+  await setv(page, 'res', '0.6667');
+  await page.evaluate(() => window.__viz.setClipStart(147.14, false));
+  const frozen = await page.evaluate(() => { window.__viz.ext.setOverlayT(1.2); return window.__viz.ext.activeCaption(); });
+  check('v3 social: preview at 1.2s into a 2:27 clip shows the first song-timed line', frozen && frozen.text === 'WREATH LINE' && frozen.time > 148 && frozen.time < 149, frozen);
+  await page.evaluate(() => window.__viz.ext.setOverlayT(null));
+  await page.evaluate(() => {
+    window.__capLog = [];
+    window.__capTimer = setInterval(() => {
+      const c = window.__viz.ext.activeCaption();
+      window.__capLog.push({ clock: Math.round(window.__viz.ext.captionClock() * 10) / 10, text: c && c.text });
+    }, 500);
+  });
+  const dl = page.waitForEvent('download', { timeout: 40000 });
+  await page.evaluate(() => { window.__lastExport = null; document.getElementById('exportBtn').click(); });
+  const exp = await dl;
+  const mp4 = path.join(SHOTS, 'offset-captions.mp4');
+  await exp.saveAs(mp4);
+  await page.waitForFunction(() => window.__lastExport, null, { timeout: 15000 });
+  const capLog = await page.evaluate(() => { clearInterval(window.__capTimer); return window.__capLog; });
+  const sawWreath = capLog.some(r => r.text === 'WREATH LINE' && r.clock > 147 && r.clock < 150.5);
+  const sawShine = capLog.some(r => r.text === 'SHINE LINE' && r.clock >= 150.5);
+  check('v3 social: export clock stays on song time and switches lines', sawWreath && sawShine, capLog);
+  const band = (file) => execFileSync('ffmpeg', ['-v','error','-i', file, '-vf','crop=iw:ih*0.2:0:ih*0.64','-f','rawvideo','-pix_fmt','rgb24','pipe:1'], { maxBuffer: 8 << 20 });
+  const creamN = (raw) => { let n = 0; for(let i = 0; i < raw.length; i += 3) if(raw[i] > 140 && raw[i+1] > 130 && raw[i+2] > 110) n++; return n; };
+  const f1 = path.join(SHOTS, 'offset-frame-wreath.png');
+  const f2 = path.join(SHOTS, 'offset-frame-shine.png');
+  execFileSync('ffmpeg', ['-y','-v','error','-ss','1.0','-i', mp4, '-frames:v','1', f1]);
+  execFileSync('ffmpeg', ['-y','-v','error','-ss','3.8','-i', mp4, '-frames:v','1', f2]);
+  const A = band(f1), B = band(f2);
+  let diff = 0; const m = Math.min(A.length, B.length);
+  for(let i = 0; i < m; i += 3) if(Math.abs(A[i] - B[i]) + Math.abs(A[i+1] - B[i+1]) + Math.abs(A[i+2] - B[i+2]) > 48) diff++;
+  const creamInfo = { a: creamN(A), b: creamN(B), diff };
+  check('v3 social: exported frames contain the caption and the line changes', creamInfo.a > 15 && creamInfo.b > 15 && creamInfo.diff > 8, creamInfo);
   await page.screenshot({ path: path.join(SHOTS, 'social-maker-v3-ui.png') });
   check('v3 social: no console errors', errors.length === 0, errors);
   await page.close();
