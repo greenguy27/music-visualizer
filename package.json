@@ -1,0 +1,8 @@
+{
+  "name": "music-visualizer",
+  "private": true,
+  "description": "Offline in-browser music video tools. Dev dependency is only for the headless checks.",
+  "devDependencies": {
+    "playwright-core": "^1.49.1"
+  }
+}

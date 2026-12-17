@@ -1,0 +1,25 @@
+import { launch } from './v2-lib.mjs';
+const browser = await launch(); const page = await (await browser.newContext()).newPage();
+await page.goto('about:blank');
+const res = await page.evaluate(() => {
+  const W = 1920, H = 1080; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d', { willReadFrequently: false });
+  const grad = ctx.createLinearGradient(0,0,W,H); grad.addColorStop(0,'#335'); grad.addColorStop(1,'#a3c'); ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+  const mk = (w,h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const hr = [mk(W/2,H/2), mk(W/2,H/2)], fr = [mk(W,H), mk(W,H)];
+  const flush = () => ctx.getImageData(0,0,1,1);
+  const time = (name, fn) => { fn(); flush(); const t0 = performance.now(); for(let i=0;i<10;i++){ fn(); flush(); } return [name, +((performance.now()-t0)/10).toFixed(1)]; };
+  const out = [];
+  out.push(time('flush only', () => {}));
+  out.push(time('lighter full draw of canvas (self-copy at full res)', () => { fr[0].getContext('2d').drawImage(cv,0,0); ctx.globalCompositeOperation='lighter'; ctx.drawImage(fr[0],0,0); ctx.globalCompositeOperation='source-over'; }));
+  out.push(time('tint half: draw cv->half', () => { const g = hr[0].getContext('2d'); g.globalCompositeOperation='copy'; g.drawImage(cv,0,0,W/2,H/2); }));
+  out.push(time('tint half + multiply fill', () => { const g = hr[0].getContext('2d'); g.globalCompositeOperation='copy'; g.drawImage(cv,0,0,W/2,H/2); g.globalCompositeOperation='multiply'; g.fillStyle='#f00'; g.fillRect(0,0,W/2,H/2); g.globalCompositeOperation='source-over'; }));
+  out.push(time('copy op full-res upscale draw', () => { ctx.globalCompositeOperation='copy'; ctx.drawImage(hr[0],-20,-20,W+40,H+40); ctx.globalCompositeOperation='source-over'; }));
+  out.push(time('lighter full-res upscale draw', () => { ctx.globalCompositeOperation='lighter'; ctx.drawImage(hr[0],-20,-20,W+40,H+40); ctx.globalCompositeOperation='source-over'; }));
+  out.push(time('source-over full-res upscale draw alpha .5', () => { ctx.globalAlpha=0.5; ctx.drawImage(hr[0],-20,-20,W+40,H+40); ctx.globalAlpha=1; }));
+  out.push(time('lighter full-res 1:1 draw', () => { ctx.globalCompositeOperation='lighter'; ctx.drawImage(fr[0],0,0); ctx.globalCompositeOperation='source-over'; }));
+  out.push(time('screen full-res 1:1 draw', () => { ctx.globalCompositeOperation='screen'; ctx.drawImage(fr[0],0,0); ctx.globalCompositeOperation='source-over'; }));
+  out.push(time('quarter-res tint draw', () => { const q = mk(W/4,H/4); q.getContext('2d').drawImage(cv,0,0,W/4,H/4); }));
+  return out;
+});
+res.forEach(r => console.log(r[0].padEnd(60), r[1], 'ms'));
+await browser.close();

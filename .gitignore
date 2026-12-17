@@ -1,0 +1,4 @@
+node_modules/
+test/fixtures/
+test/screenshots-v2/
+test/screenshots-v3/*.wav

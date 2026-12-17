@@ -1,0 +1,31 @@
+    <div class="sec">
+      <h2>Background motion</h2>
+      <div class="row"><label>Ken Burns</label><input type="checkbox" id="kbOn"><span class="hint2">slow zoom &amp; pan on the background image</span></div>
+      <div class="row"><label>Speed</label><input type="range" id="kbSpeed" min="0.2" max="4" step="0.1" value="1"><span class="val" id="kbSpeedV"></span></div>
+      <div class="row"><label>Intensity</label><input type="range" id="kbInt" min="0" max="100" value="40"><span class="val" id="kbIntV"></span></div>
+    </div>
+
+    <div class="sec">
+      <h2>Glitch effects <small>(hit on the bass)</small></h2>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxSplit"> RGB split</label><input type="range" id="fxSplitI" min="0" max="100" value="50"><span class="val" id="fxSplitIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxScan"> Scanlines</label><input type="range" id="fxScanI" min="0" max="100" value="40"><span class="val" id="fxScanIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxSlice"> Slice shift</label><input type="range" id="fxSliceI" min="0" max="100" value="50"><span class="val" id="fxSliceIV"></span></div>
+      <div class="fxline"><label class="chk"><input type="checkbox" id="fxFlick"> Flicker</label><input type="range" id="fxFlickI" min="0" max="100" value="40"><span class="val" id="fxFlickIV"></span></div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="mini" id="fxTest">⚡ Test a hit</button></div>
+      <p class="note">Effects kick in on bass hits and are drawn into the picture, so they appear in exports. The title, logo, cover and captions stay clean.</p>
+    </div>
+
+    <div class="sec">
+      <h2>Logo / watermark</h2>
+      <label class="filebtn"><span class="ico">🏷️</span><span class="name" id="logoName">Choose logo image…</span><span class="hint">png (transparent)</span>
+        <input type="file" id="logoFile" accept="image/png,image/webp,image/svg+xml,image/*"></label>
+      <div class="row"><label>Show logo</label><input type="checkbox" id="logoOn" checked><button class="mini" id="logoClear" style="flex:none;margin-left:auto">Remove logo</button></div>
+      <div class="row"><label>Position</label><select id="logoPos">
+        <option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br" selected>Bottom right</option><option value="c">Center</option></select></div>
+      <div class="row"><label>Size</label><input type="range" id="logoSize" min="5" max="60" value="18"><span class="val" id="logoSizeV"></span></div>
+      <div class="row"><label>Opacity</label><input type="range" id="logoOpacity" min="10" max="100" value="90"><span class="val" id="logoOpacityV"></span></div>
+      <div class="row"><label>Margin</label><input type="range" id="logoMargin" min="0" max="15" value="4"><span class="val" id="logoMarginV"></span></div>
+      <div class="row"><label>Blend</label><select id="logoBlend"><option value="normal" selected>Normal</option><option value="screen">Screen (hides a black background)</option></select></div>
+      <p class="note" id="logoNote">Drawn into the picture, so it is burned into exports.</p>
+    </div>
+

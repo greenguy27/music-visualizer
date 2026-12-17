@@ -1,0 +1,39 @@
+    <div class="sec">
+      <h2>Cover card</h2>
+      <label class="filebtn"><span class="ico">💿</span><span class="name" id="coverName">Choose cover image…</span><span class="hint">album art</span>
+        <input type="file" id="coverFile" accept="image/*"></label>
+      <div class="row"><label>Show cover</label><input type="checkbox" id="coverOn"><button class="mini" id="coverClear" type="button" style="flex:none;margin-left:auto">Remove cover</button></div>
+      <div class="row"><label>Corner</label><select id="coverPos">
+        <option value="tl">Top left</option><option value="tr" selected>Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></div>
+      <div class="row"><label>Size</label><input type="range" id="coverSize" min="8" max="46" value="22"><span class="val" id="coverSizeV"></span></div>
+      <div class="row"><label>Margin</label><input type="range" id="coverMargin" min="0" max="15" value="4"><span class="val" id="coverMarginV"></span></div>
+      <div class="row"><label>Opacity</label><input type="range" id="coverOpacity" min="10" max="100" value="100"><span class="val" id="coverOpacityV"></span></div>
+      <p class="note">A framed card, separate from the logo. In the Social Maker it stays inside the safe zones and moves aside for the logo, hook text and end card. The file is not remembered after a reload.</p>
+    </div>
+
+    <div class="sec">
+      <h2>Lyric captions</h2>
+      <div class="row"><label>Show lines</label><input type="checkbox" id="lyricsOn"><span class="hint2">burned into the preview and the export</span></div>
+      <textarea id="lyricsBox" class="lyrics" spellcheck="false" placeholder="[00:00.00] First line&#10;[00:04.00] Next line&#10;Or one plain line per row, then tap to time"></textarea>
+      <label class="filebtn"><span class="ico">📄</span><span class="name" id="lyricsFileName">Import a .lrc file…</span><span class="hint">.lrc</span>
+        <input type="file" id="lyricsFile" accept=".lrc,text/plain,.txt"></label>
+      <div class="row"><label>Tap timing</label><input type="checkbox" id="lyricsTapOn"><span class="hint2">while this is on, press T to stamp</span></div>
+      <div class="row" style="gap:6px"><button class="mini" id="lyricsTap" type="button">Stamp next line</button><button class="mini" id="lyricsTapReset" type="button">Restart</button></div>
+      <p class="note" id="lyricsTapNote">One line per row. A line can start with [mm:ss.xx]. Play the song and press T, or Stamp next line, as each line begins.</p>
+      <div class="row"><label>Position</label><input type="range" id="lyricsY" min="8" max="92" value="76"><span class="val" id="lyricsYV"></span></div>
+      <div class="row"><label>Size</label><input type="range" id="lyricsSize" min="18" max="120" value="42"><span class="val" id="lyricsSizeV"></span></div>
+      <div class="row"><label>Font</label><select id="lyricsFont">
+        <option value="" selected>Same as titles</option>
+        <option value='-apple-system,"Helvetica Neue",Arial,sans-serif'>Clean sans</option>
+        <option value='"Arial Black","Helvetica Neue",Impact,sans-serif'>Heavy</option>
+        <option value='Georgia,"Times New Roman",serif'>Serif</option>
+        <option value='"Courier New",Menlo,monospace'>Mono</option>
+        <option value='Impact,"Arial Narrow",sans-serif'>Impact</option></select></div>
+      <div class="row"><label>Color</label><input type="color" id="lyricsColor" value="#fff4e0"></div>
+      <div class="row"><label>Backdrop</label><select id="lyricsBackdrop">
+        <option value="bar" selected>Bar and shadow</option>
+        <option value="shadow">Soft shadow</option></select></div>
+      <div class="row"><label>Fade</label><input type="range" id="lyricsFade" min="0" max="1.2" step="0.05" value="0.35"><span class="val" id="lyricsFadeV"></span></div>
+      <p class="note">Times follow the song. In the Social Maker a line shows when the clip reaches that moment, and the text stays inside the safe zones.</p>
+    </div>
+

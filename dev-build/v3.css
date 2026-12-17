@@ -1,0 +1,5 @@
+  /* ---- v3: slideshow, cover card, captions ---- */
+  .slideitem{display:flex;align-items:center;gap:6px;margin:4px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+  .slideitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text)}
+  textarea.lyrics{width:100%;min-height:96px;resize:vertical;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.45 ui-monospace,"Courier New",Menlo,monospace}
+  textarea.lyrics:focus{outline:1px solid var(--accent);border-color:var(--accent)}
